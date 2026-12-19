@@ -1361,17 +1361,18 @@ def v_terminal(D: float, rhop: float, rho: float, mu: float, Method: str | None=
         return (V-V2)
     return fsolve(err, 1.)"""
     v_lam = g*D*D*(rhop-rho)/(18*mu)
-    Re_lam = Reynolds(V=v_lam, D=D, rho=rho, mu=mu)
+    Re_lam = Reynolds(V=abs(v_lam), D=D, rho=rho, mu=mu)
     if Re_lam < 0.01 or Method == "Stokes":
         return v_lam
 
+    sgn = -1.0 if rhop < rho else 1.0
     Re_almost = rho*D/mu
-    main = 4/3.*g*D*(rhop-rho)/rho
+    main = 4/3.*g*D*abs(rhop-rho)/rho
     V_max = 1E6/rho/D*mu  # where the correlation breaks down, Re=1E6
 
     # Begin the solver with 1/100 th the velocity possible at the maximum
     # Reynolds number the correlation is good for
-    return secant(_v_terminal_err, V_max*1e-2, xtol=1E-12, args=(Method, Re_almost, main))
+    return sgn*secant(_v_terminal_err, V_max*1e-2, xtol=1E-12, args=(Method, Re_almost, main))
 
 
 def time_v_terminal_Stokes(D: float, rhop: float, rho: float, mu: float, V0: float, tol: float=1e-14) -> float:
@@ -1437,9 +1438,9 @@ def time_v_terminal_Stokes(D: float, rhop: float, rho: float, mu: float, V0: flo
     for i in range(50):
         try:
             if v_term_base < V0:
-                v_term = v_term_base*(1.0 + tol)
+                v_term = v_term_base + tol*abs(v_term_base)
             else:
-                v_term = v_term_base*(1.0 - tol)
+                v_term = v_term_base - tol*abs(v_term_base)
             numerator = term + 18.*mu*v_term
             return log(numerator/denominator)*const
         except:
@@ -1529,9 +1530,9 @@ def integrate_drag_sphere(D: float, rhop: float, rho: float, mu: float, t: float
     # Delayed import of necessary functions
     import numpy as np
     from scipy.integrate import odeint
-    laminar_initial = Reynolds(V=V, rho=rho, D=D, mu=mu) < 0.01
+    laminar_initial = Reynolds(V=abs(V), rho=rho, D=D, mu=mu) < 0.01
     v_laminar_end_assumed = v_terminal(D=D, rhop=rhop, rho=rho, mu=mu, Method=Method)
-    laminar_end = Reynolds(V=v_laminar_end_assumed, rho=rho, D=D, mu=mu) < 0.01
+    laminar_end = Reynolds(V=abs(v_laminar_end_assumed), rho=rho, D=D, mu=mu) < 0.01
     if Method == "Stokes" or (laminar_initial and laminar_end and Method is None):
         try:
             t1 = 18.0*mu/(D*D*rhop)
@@ -1587,7 +1588,7 @@ def integrate_drag_sphere(D: float, rhop: float, rho: float, mu: float, t: float
             t2 = 0.0
         else:
 #            t2 = c2*V*V*Stokes(Re_ish*V)
-            t2 = c2*V*V*drag_sphere(Re_ish*V, Method=Method)
+            t2 = c2*V*abs(V)*drag_sphere(Re_ish*abs(V), Method=Method)
         return c1 + t2
 
     # Number of intervals for the solution to be solved for; the integrator

@@ -1833,9 +1833,8 @@ def circle_segment_area_inner(h: float, R: float, A_expect: float) -> tuple[floa
     x1 = -h
     x2 = R + x1
     x3 = sqrt(h*(2.0*R + x1))
-    x4 = x2*x2
     A_err = x0*acos(x2/R) - x2*x3 - A_expect
-    der = R/sqrt(1.0 - x4/x0) + x3 - x4/x3
+    der = 2.0*x3
     return A_err, der
 
 
@@ -1876,6 +1875,12 @@ def circle_segment_h_from_A(A: float, D: float) -> float:
     if A == 0.0:
         return 0.0
     R = 0.5*D
+    A_full = pi*R*R
+    if A >= A_full:
+        return D
+    if A > 0.5*A_full:
+        return D - newton(circle_segment_area_inner, x0=0.25*R, fprime=True, high=R, low=0.0,
+                          args=(R, A_full - A), xtol=1e-12, bisection=True)
     return newton(circle_segment_area_inner, x0=0.25*R, fprime=True, high=R, low=0.0,
                   args=(R, A), xtol=1e-12, bisection=True)
 

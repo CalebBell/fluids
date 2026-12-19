@@ -1036,7 +1036,9 @@ def Guo_Sun(dp: float, voidage: float, vs: float, rho: float, mu: float, Dt: flo
     #  2 < D/d < 3, particles in contact with the wall tend to form a highly ordered ring structure.
     holdup = 1.0 - voidage
     Rem = dp*rho*vs/(mu*holdup)
-    ratio = dp/Dt if Dt is not None else 3.5 # Never ran
+    if Dt is None:
+        raise ValueError("Tube diameter Dt is required for Guo_Sun")
+    ratio = dp/Dt
     fv = 180.0 + (9.5374*ratio - 2.8054)*Rem**0.97
     return fv*(mu*vs*L/(dp*dp*voidage*voidage*voidage))*holdup*holdup
 

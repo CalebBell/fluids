@@ -221,7 +221,7 @@ def Q_weir_rectangular_SIA(h1: float, h2: float, b: float, b1: float) -> float:
         Q = 0.544\left[1 + 0.064\left(\frac{b}{b_1}\right)^2 + \frac{0.00626
         - 0.00519(b/b_1)^2}{h_1 + 0.0016}\right]
         \left[1 + 0.5\left(\frac{b}{b_1}\right)^4\left(\frac{h_1}{h_1+h_2}
-        \right)^2\right]b\sqrt{g}h^{1.5}
+        \right)^2\right]b\sqrt{g}h_1^{1.5}
 
     Parameters
     ----------
@@ -252,7 +252,7 @@ def Q_weir_rectangular_SIA(h1: float, h2: float, b: float, b1: float) -> float:
     Examples
     --------
     >>> Q_weir_rectangular_SIA(0.2, 0.5, 1, 2)
-    1.0408858453811165
+    0.15896482498606918
 
     References
     ----------
@@ -261,9 +261,8 @@ def Q_weir_rectangular_SIA(h1: float, h2: float, b: float, b1: float) -> float:
     .. [2] Blevins, Robert D. Applied Fluid Dynamics Handbook. New York, N.Y.:
        Van Nostrand Reinhold Co., 1984.
     """
-    h = h1 + h2
     Q = 0.544*(1 + 0.064*(b/b1)**2 + (0.00626 - 0.00519*(b/b1)**2)/(h1 + 0.0016))\
-    *(1 + 0.5*(b/b1)**4*(h1/(h1 + h2))**2)*b*sqrt(g)*h**1.5
+    *(1 + 0.5*(b/b1)**4*(h1/(h1 + h2))**2)*b*sqrt(g)*h1**1.5
     return Q
 
 

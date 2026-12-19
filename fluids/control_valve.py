@@ -589,7 +589,7 @@ def Reynolds_factor(FL: float, C: float, d: float, Rev: float, full_trim: bool=T
     if full_trim:
         n1 = N2/(min(C/(d*d), 0.04))**2 # C/d**2 must not exceed 0.04
         FR_1a = 1.0 + (0.33*sqrt(FL))/sqrt(sqrt(n1))*log10(Rev/10000.)
-        FR_2 = 0.026/FL*sqrt(n1*Rev)
+        FR_2 = min(0.026/FL*sqrt(n1*Rev), 1.0)
         if Rev < 10.0:
             FR = FR_2
         else:
@@ -703,6 +703,8 @@ def size_control_valve_l(rho: float, Psat: float, Pc: float, mu: float, P1: floa
     dP = P1 - P2
     FF = FF_critical_pressure_ratio_l(Psat=Psat, Pc=Pc)
     choked = is_choked_turbulent_l(dP=dP, P1=P1, Psat=Psat, FF=FF, FL=FL)
+    if full_output:
+        ans["choked"] = choked
     if choked and allow_choked:
         # Choked flow, equation 3
         C = Q/N1/FL*sqrt(rho/rho0/(P1 - FF*Psat))
@@ -742,34 +744,38 @@ def size_control_valve_l(rho: float, Psat: float, Pc: float, mu: float, P1: floa
                     C = Q/N1/FP*sqrt(rho/rho0/dP)
                 if Ci/C < 0.99 and iterations < MAX_ITER and Ci < MAX_C_POSSIBLE:
                     C = iterate_piping_turbulent_l(C, iterations+1)
-                if MAX_ITER == iterations or Ci >= MAX_C_POSSIBLE:
-                    ans["warning"] = "Not converged in inner loop"
-                if full_output:
+                elif full_output:
+                    if MAX_ITER == iterations or Ci >= MAX_C_POSSIBLE:
+                        ans["warning"] = "Not converged in inner loop"
                     ans["FLP"] = FLP
                     ans["FP"] = FP
+                    ans["choked"] = choked
                 return C
 
             C = iterate_piping_turbulent_l(Ci, 0)
         elif Rev <= 10000 and allow_laminar:
-            # Laminar
-            def iterate_piping_laminar_l(C):
-                Ci = 1.3*C
+            # Laminar: keep base turbulent C fixed while stepping trial Ci
+            C_init = C
+            MAX_ITER_LAM = 100
+            Ci = 1.3*C_init
+            for _ in range(MAX_ITER_LAM):
                 Rev = Reynolds_valve(nu=nu, Q=Q, D1=D1, FL=FL, Fd=Fd, C=Ci)
-                if Ci/(d*d) > 0.016*N18:
+                if Ci/(d*d) < 0.016*N18:
                     FR = Reynolds_factor(FL=FL, C=Ci, d=d, Rev=Rev, full_trim=False)
                 else:
                     FR = Reynolds_factor(FL=FL, C=Ci, d=d, Rev=Rev, full_trim=True)
-                if C/FR >= Ci:
-                    Ci = iterate_piping_laminar_l(Ci) # pragma: no cover
-
+                if C_init/FR < Ci:
+                    break
+                Ci = 1.3*Ci
+            else:
                 if full_output:
-                    ans["Rev"] = Rev
-                    ans["FR"] = FR
-                return Ci
-            C = iterate_piping_laminar_l(C)
+                    ans["warning"] = "Not converged in laminar loop"
+            if full_output:
+                ans["Rev"] = Rev
+                ans["FR"] = FR
+            C = Ci
     if full_output:
         ans["FF"] = FF
-        ans["choked"] = choked
         ans["Kv"] = C
         ans["laminar"] = Rev <= 10000
 
@@ -868,13 +874,12 @@ def size_control_valve_g(T: float, MW: float, mu: float, gamma: float, Z: float,
     72.5866454539105
 
     From [1]_, roughly matching example 4 for a small flow trim sized tapered
-    needle plug valve. Difference is 3% and explained by the difference in
-    algorithms used.
+    needle plug valve.
 
     >>> size_control_valve_g(T=320., MW=39.95, mu=5.625E-5, gamma=1.67, Z=1.0,
     ... P1=2.8E5, P2=1.3E5, Q=0.46/3600., D1=0.015, D2=0.015, d=0.015, FL=0.98,
     ... Fd=0.07, xT=0.8)
-    0.016498765335995726
+    0.021448394936794447
 
     References
     ----------
@@ -928,7 +933,10 @@ def size_control_valve_g(T: float, MW: float, mu: float, gamma: float, Z: float,
             def iterate_piping_coef_g(Ci, iterations):
                 loss = loss_coefficient_piping(d, D1, D2)
                 FP = 1.0/sqrt(1. + loss/N2*(Ci/d**2)**2)
-                loss_upstream = loss_coefficient_piping(d, D1)
+                if d > D1:
+                    loss_upstream = 0.0
+                else:
+                    loss_upstream = loss_coefficient_piping(d, D1)
                 xTP = xT/FP**2/(1 + xT*loss_upstream/N5*(Ci/d**2)**2)
                 choked = is_choked_turbulent_g(x, Fgamma, xTP=xTP)
                 if choked:
@@ -939,7 +947,7 @@ def size_control_valve_g(T: float, MW: float, mu: float, gamma: float, Z: float,
                     C = Q/(N9*FP*P1*Y)*sqrt(MW*T*Z/x)
                 if Ci/C < 0.99 and iterations < MAX_ITER and Ci < MAX_C_POSSIBLE:
                     C = iterate_piping_coef_g(C, iterations+1)
-                if full_output:  # numba: delete
+                elif full_output:  # numba: delete
                     ans["xTP"] = xTP  # numba: delete
                     ans["FP"] = FP  # numba: delete
                     ans["choked"] = choked  # numba: delete
@@ -969,25 +977,29 @@ def size_control_valve_g(T: float, MW: float, mu: float, gamma: float, Z: float,
 
             C = iterate_piping_coef_g(C, 0)
         elif Rev <= 10000 and allow_laminar:
-            # Laminar;
-            def iterate_piping_laminar_g(C):
-                Ci = 1.3*C
+            # Laminar: keep base turbulent C fixed while stepping trial Ci
+            C_init = C
+            MAX_ITER_LAM = 100
+            Ci = 1.3*C_init
+            for _ in range(MAX_ITER_LAM):
                 Rev = Reynolds_valve(nu=nu, Q=Q, D1=D1, FL=FL, Fd=Fd, C=Ci)
-                if Ci/(d*d) > 0.016*N18:
+                if Ci/(d*d) < 0.016*N18:
                     FR = Reynolds_factor(FL=FL, C=Ci, d=d, Rev=Rev, full_trim=False)
                 else:
                     FR = Reynolds_factor(FL=FL, C=Ci, d=d, Rev=Rev, full_trim=True)
-                if C/FR >= Ci:
-                    Ci = iterate_piping_laminar_g(Ci)
+                if C_init/FR < Ci:
+                    break
+                Ci = 1.3*Ci
+            else:
                 if full_output:  # numba: delete
-                    ans["FR"] = FR  # numba: delete
-                    ans["Rev"] = Rev  # numba: delete
-                return Ci
-            C = iterate_piping_laminar_g(C)
+                    ans["warning"] = "Not converged in laminar loop"  # numba: delete
+            if full_output:  # numba: delete
+                ans["FR"] = FR  # numba: delete
+                ans["Rev"] = Rev  # numba: delete
+            C = Ci
     if full_output:  # numba: delete
         ans["Kv"] = C  # numba: delete
         ans["laminar"] = Rev <= 10000  # numba: delete
-        ans["choked"] = choked # numba: delete
         return ans # numba: delete
     return C
 

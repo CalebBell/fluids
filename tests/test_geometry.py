@@ -1623,6 +1623,13 @@ def test_circle_segment_h_from_A():
 
     assert_close(circle_segment_h_from_A(pi/4*4.5**2/2, 4.5), 2.25, rtol=1e-13)
 
+    # Segments more than half full and full circle
+    from math import acos, sqrt
+    for h_expect in (1.2, 1.8, 1.9, 1.999, 2.0):
+        R = 1.0
+        A = R*R*acos((R - h_expect)/R) - (R - h_expect)*sqrt(max(0.0, 2.0*R*h_expect - h_expect*h_expect))
+        assert_close(circle_segment_h_from_A(A, 2.0), h_expect, rtol=1e-11)
+
 
 def test_TANK_bug_tolerance():
     obj = TANK(L_over_D=3.0, V=100, horizontal=True, sideA="torispherical", sideB="torispherical",sideA_f=1.0, sideA_k=0.06, sideB_f=1.0, sideB_k=0.06)

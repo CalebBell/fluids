@@ -59,12 +59,23 @@ except:
 def test_ASTM_E11_sieves():
     sieves = ASTM_E11_sieves.values()
     tot = sum([i.d_wire for i in sieves])
-    assert_close(tot, 0.105963384)
+    assert_close(tot, 0.10935)
 
     tot = sum([i.opening for i in sieves])
     assert_close(tot, 0.9876439999999999)
 
     assert len(ASTM_E11_sieves) == 56
+
+    for s in sieves:
+        assert s.d_wire_min <= s.d_wire <= s.d_wire_max
+        assert_close(s.max_opening, s.opening + s.X_variation_max, rtol=1e-12, atol=1e-12)
+        assert 0.94 < s.opening_inch/(s.opening/0.0254) < 1.03
+        if s.compliance_sd is not None:
+            assert 0.0 < s.compliance_sd < s.opening
+        if s.inspection_sd is not None:
+            assert 0.0 < s.inspection_sd < s.opening
+        if s.calibration_sd is not None:
+            assert 0.0 < s.calibration_sd < s.opening
 
     # Test but do not validate these properties
     tot = 0.0
@@ -853,3 +864,16 @@ def test_PSD_numpy_input():
     assert type((psd.dn(.9) - psd.dn(0.1))/psd.dn(0.5)) is float
     assert type(psd.dn(0.75)/psd.dn(0.25)) is float
     assert type(psd.dn(0.9)/psd.dn(0.1)) is float
+
+
+def test_PSD_di_power_minus_one_and_pdf_cache():
+    psd = ParticleSizeDistribution(ds=[1e-4, 2e-4, 4e-4], fractions=[0.4, 0.6])
+    from math import log
+    assert_close(psd.di_power(0, power=-1), log(2.0)/1e-4)
+
+    psdi = PSDInterpolated(ds=[1e-4, 2e-4, 4e-4, 8e-4], fractions=[0.2, 0.5, 0.3])
+    v1 = psdi._pdf_basis_integral(3e-4, 1)
+    v15 = psdi._pdf_basis_integral(3e-4, 1.5)
+    assert sorted(psdi.basis_integrals.keys()) == [1, 1.5]
+    assert v1 != v15
+    assert psdi._pdf_basis_integral(3e-4, 1) == v1

@@ -265,6 +265,15 @@ def test_Oliphant():
     with pytest.raises(Exception):
         Oliphant(D=0.340, P1=90E5, L=160E3, SG=0.693, Tavg=277.15)
 
+    # Verify E and Zavg affect all five solve modes consistently
+    E, Zavg = 0.85, 0.90
+    Q_ez = Oliphant(D=D, P1=P1, P2=P2, L=L, SG=SG, Tavg=Tavg, E=E, Zavg=Zavg)
+    assert_close(Q_ez, Q*E/Zavg**0.5)
+    assert_close(Oliphant(D=D, Q=Q_ez, P2=P2, L=L, SG=SG, Tavg=Tavg, E=E, Zavg=Zavg), P1)
+    assert_close(Oliphant(D=D, Q=Q_ez, P1=P1, L=L, SG=SG, Tavg=Tavg, E=E, Zavg=Zavg), P2)
+    assert_close(Oliphant(D=D, Q=Q_ez, P1=P1, P2=P2, SG=SG, Tavg=Tavg, E=E, Zavg=Zavg), L)
+    assert_close(Oliphant(L=L, Q=Q_ez, P1=P1, P2=P2, SG=SG, Tavg=Tavg, E=E, Zavg=Zavg), D)
+
 
 def test_Fritzsche():
     D = 0.340

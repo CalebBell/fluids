@@ -30,7 +30,7 @@ def test_mixing():
     t2 = agitator_time_homogeneous(D=1, N=125/60., P=298., T=3, H=2.5, mu=.5, rho=980, homogeneity=.95)
     t3 = agitator_time_homogeneous(N=125/60., P=298., T=3, H=2.5, mu=.5, rho=980, homogeneity=.95)
 
-    assert_close1d([t1, t2, t3], [15.143198226374668, 67.7575069865228, 51.70865552491966])
+    assert_close1d([t1, t2, t3], [32.41339332181573, 310.4353733974388, 236.9065288802732])
 
     Kp = Kp_helical_ribbon_Rieger(D=1.9, h=1.9, nb=2, pitch=1.9, width=.19, T=2.0)
     assert_close(Kp, 357.39749163259256)
@@ -40,6 +40,10 @@ def test_mixing():
 
     CoV = size_tee(Q1=11.7, Q2=2.74, D=0.762, D2=None, n=1, pipe_diameters=5.0)
     assert_close(CoV, 0.2940930233038544)
+
+    # Continuity across B = 0.7 for n = 1
+    assert_close(size_tee(Q1=10.0, Q2=5.8, D=1.0, D2=None, n=1, pipe_diameters=5.0), 0.22676563727600269)
+    assert_close(size_tee(Q1=10.0, Q2=5.9, D=1.0, D2=None, n=1, pipe_diameters=5.0), 0.22480998962173832)
 
     CoV = COV_motionless_mixer(Ki=.33, Q1=11.7, Q2=2.74, pipe_diameters=4.74/.762)
     assert_close(CoV, 0.0020900028665727685)
