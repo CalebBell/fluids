@@ -1206,7 +1206,7 @@ def VDI_3732_noise_ground_flare(m):
     Examples
     --------
     >>> VDI_3732_noise_ground_flare(3.0)
-    145.501356332
+    115.50135633230424
 
     References
     ----------
@@ -1217,7 +1217,7 @@ def VDI_3732_noise_ground_flare(m):
        https://www.wkcgroup.com/tools-room/flare-noise-calculator/.
 
     """
-    m *= 360.0
+    m *= 3.6
     return 100.0 + 15.0*log10(m)
 
 def VDI_3732_noise_elevated_flare(m):
@@ -1243,7 +1243,7 @@ def VDI_3732_noise_elevated_flare(m):
     Examples
     --------
     >>> VDI_3732_noise_elevated_flare(3.0)
-    163.56820384
+    129.56820384327816
 
     References
     ----------
@@ -1253,5 +1253,5 @@ def VDI_3732_noise_elevated_flare(m):
     .. [2] AdminFlare Noise Calculator. WKC Group (blog).
        https://www.wkcgroup.com/tools-room/flare-noise-calculator/.
     """
-    m *= 360.0
+    m *= 3.6
     return 112.0 + 17.0*log10(m)

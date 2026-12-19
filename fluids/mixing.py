@@ -42,8 +42,6 @@ from __future__ import annotations
 
 from math import log, pi, sqrt
 
-from fluids.constants import g
-
 __all__: list[str] = [
     "COV_motionless_mixer",
     "K_motionless_mixer",
@@ -67,7 +65,7 @@ def agitator_time_homogeneous(N: float, P: float, T: float, H: float, mu: float,
     reach a specified level of homogeneity, according to [1]_.
 
     .. math::
-        N_p = \frac{Pg}{\rho N^3 D^5}
+        N_p = \frac{P}{\rho N^3 D^5}
 
     .. math::
         Re_{imp} = \frac{\rho D^2 N}{\mu}
@@ -118,10 +116,10 @@ def agitator_time_homogeneous(N: float, P: float, T: float, H: float, mu: float,
     Examples
     --------
     >>> agitator_time_homogeneous(D=36*.0254, N=56/60., P=957., T=1.83, H=1.83, mu=0.018, rho=1020, homogeneity=.995)
-    15.143198226374668
+    32.41339332181573
 
     >>> agitator_time_homogeneous(D=1, N=125/60., P=298., T=3, H=2.5, mu=.5, rho=980, homogeneity=.95)
-    67.7575069865228
+    310.4353733974388
 
     References
     ----------
@@ -131,7 +129,7 @@ def agitator_time_homogeneous(N: float, P: float, T: float, H: float, mu: float,
     """
     if not D:
         D = T*0.5
-    Np = P*g/rho/N**3/D**5
+    Np = P/rho/N**3/D**5
     Re_imp = rho/mu*D**2*N
     regime_constant = Np**(1/3.)*Re_imp
     if regime_constant >= min_regime_constant_for_turbulent:
@@ -300,7 +298,7 @@ def size_tee(Q1: float, Q2: float, D: float, D2: float | None, n: int=1, pipe_di
         if B < 0.7:
             E = 1.33
         else:
-            E = 1/33. + 0.95*log(B/0.7)
+            E = 1.33 + 0.95*log(B/0.7)
     elif n == 2:
         if B < 0.8:
             E = 1.44

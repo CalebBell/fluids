@@ -220,7 +220,7 @@ def liquid_jet_pump_pressure_ratio(rhop, rhos, Km, Kd, Ks, Kp,
 
     den = (1.0 + Kp) - 2.0*R - 2.0*C*M2*R2/(1.0 - R)
     den += R2*(1.0 + C*M)*(1.0 + M)*(1.0 + Km + Kd + alpha2)
-    den += (1.0 - j)*(C*M2/((1.0 - R)/R)**2)*(1.0 - Ks)
+    den += (1.0 - j)*(C*M2/((1.0 - R)/R)**2)*(1.0 + Ks)
     N = num/den
     if P1 is None:
         P1 = (-P2 + P5*N + P5)/N

@@ -126,3 +126,5 @@ def test_Guo_Sun():
     dP = Guo_Sun(dp=14.2E-3, voidage=0.492, vs=0.6, rho=1E3, mu=1E-3, Dt=40.9E-3)
     assert_close(dP, 42019.529911473706)
     # Confirmed to be 42 kPa from a graph they provided
+    with pytest.raises(ValueError):
+        Guo_Sun(dp=14.2E-3, voidage=0.492, vs=0.6, rho=1E3, mu=1E-3)

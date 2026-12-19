@@ -218,11 +218,11 @@ def test_sample_cases():
     assert dict(n.dimensionality) == {"[length]": -0.3333333333333333, "[time]": 1.0}
 
     Q = Q_weir_rectangular_SIA(0.2*u.m, 0.5*u.m, 1*u.m, 2*u.m)
-    assert_close(Q.to_base_units().magnitude, 1.0408858453811165)
+    assert_close(Q.to_base_units().magnitude, 0.15896482498606918)
     assert dict(Q.dimensionality) == {"[length]": 3.0, "[time]": -1.0}
 
     t = agitator_time_homogeneous(D=36*.0254*u.m, N=56/60.*u.revolutions/u.second, P=957.*u.W, T=1.83*u.m, H=1.83*u.m, mu=0.018*u.Pa*u.s, rho=1020*u.kg/u.m**3, homogeneity=.995)
-    assert_close(t.to_base_units().magnitude, 15.143198226374668)
+    assert_close(t.to_base_units().magnitude, 32.41339332181573)
     assert dict(t.dimensionality) == {"[time]": 1.0}
 
     K = K_separator_Watkins(0.88*u.dimensionless, 985.4*u.kg/u.m**3, 1.3*u.kg/u.m**3, horizontal=True)

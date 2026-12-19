@@ -152,6 +152,6 @@ def test_API521_noise():
 
 
 def test_VDI_3732():
-    assert_close(VDI_3732_noise_elevated_flare(3.0), 163.56820384327)
-    assert_close(VDI_3732_noise_ground_flare(3.0), 145.501356332)
+    assert_close(VDI_3732_noise_elevated_flare(3.0), 129.56820384327816)
+    assert_close(VDI_3732_noise_ground_flare(3.0), 115.50135633230424)
 

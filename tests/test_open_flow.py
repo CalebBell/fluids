@@ -48,7 +48,8 @@ def test_open_flow():
     assert_close(Q1, 0.15545928949179422)
 
     Q1 = Q_weir_rectangular_SIA(0.2, 0.5, 1.0, 2.0)
-    assert_close(Q1, 1.0408858453811165)
+    assert_close(Q1, 0.15896482498606918)
+    assert Q_weir_rectangular_SIA(0.0, 0.5, 1.0, 2.0) == 0.0
 
     Q1 = Q_weir_rectangular_full_Ackers(h1=0.9, h2=0.6, b=5.0)
     Q2 = Q_weir_rectangular_full_Ackers(h1=0.3, h2=0.4, b=2.0)
