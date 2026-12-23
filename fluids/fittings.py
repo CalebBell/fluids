@@ -2980,8 +2980,11 @@ def diffuser_conical_staged(Di1: float, Di2: float, DEs: list[float], ls: list[f
     :math:`(D_{i1}/D_{\text{in}})^4`.
 
     .. math::
-        K = K_1 + \sum_{i=1}^{n-1} K_i \left(\frac{D_{i1}}{D_{E, i-1}}\right)^4
-        + K_n \left(\frac{D_{i1}}{D_{E, n-1}}\right)^4
+        K = \sum_{i=1}^{n} K_i \left(\frac{D_{i1}}{D_{\text{in},i}}\right)^4
+
+    where :math:`K_i` is the loss coefficient of stage `i` and
+    :math:`D_{\text{in},i}` is its inlet diameter: `Di1` for the first stage,
+    and the preceding entry of `DEs` for each later one.
 
     Parameters
     ----------
