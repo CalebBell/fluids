@@ -102,7 +102,7 @@ def Q_weir_V_Shen(h1: float, angle: int=90) -> float:
     Flow rate is given by:
 
     .. math::
-        Q = C \tan\left(\frac{\theta}{2}\right)\sqrt{g}(h_1 + k)^{2.5}
+        Q = \frac{8}{15}\sqrt{2}C \tan\left(\frac{\theta}{2}\right)\sqrt{g}(h_1 + k)^{2.5}
 
     Parameters
     ----------
@@ -138,7 +138,7 @@ def Q_weir_V_Shen(h1: float, angle: int=90) -> float:
     Examples
     --------
     >>> Q_weir_V_Shen(0.6, angle=45)
-    0.21071725775478
+    0.15893290866287
 
     References
     ----------
@@ -151,7 +151,7 @@ def Q_weir_V_Shen(h1: float, angle: int=90) -> float:
     """
     C = interp(angle, angles_Shen, Cs_Shen)
     k = interp(angle, angles_Shen, k_Shen)
-    return C*tan(radians(angle)/2)*sqrt(g)*(h1 + k)**2.5
+    return 8/15*sqrt(2)*C*tan(radians(angle)/2)*sqrt(g)*(h1 + k)**2.5
 
 
 ### Rectangular Weirs
