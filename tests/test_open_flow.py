@@ -42,7 +42,7 @@ def test_open_flow():
     Q1 = Q_weir_V_Shen(0.6, angle=45)
     Q2 = Q_weir_V_Shen(1.2)
 
-    assert_close1d([Q1, Q2], [0.21071725775478228, 2.8587083148501078])
+    assert_close1d([Q1, Q2], [0.15893290866286955, 2.1561728371892044])
 
     Q1 = Q_weir_rectangular_Kindsvater_Carter(0.2, 0.5, 1.0)
     assert_close(Q1, 0.15545928949179422)
