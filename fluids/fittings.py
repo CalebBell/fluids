@@ -5145,7 +5145,7 @@ def K_branch_diverging_Crane(D_run: float, D_branch: float, Q_run: float, Q_bran
     Q_comb = Q_run + Q_branch
     Q_ratio = Q_branch/Q_comb
 
-    if angle < 60 or beta <= 2/3.:
+    if angle <= 60 or beta <= 2/3.:
         H, J = 1., 2.
     else:
         H, J = 0.3, 0

@@ -883,7 +883,7 @@ def Clift(Re: float) -> float:
     If 400000 < Re < 1000000:
 
     .. math::
-        C_D = 0.19\log_{10} Re - 0.49
+        C_D = 0.1\log_{10} Re - 0.49
 
     Parameters
     ----------
@@ -932,7 +932,7 @@ def Clift(Re: float) -> float:
     elif Re < 400000:
         return 29.78 - 5.3*log10(Re)
     else:
-        return 0.19*log10(Re) - 0.49
+        return 0.1*log10(Re) - 0.49
 
 
 def Ceylan(Re: float) -> float:

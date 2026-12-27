@@ -990,6 +990,10 @@ def test_K_branch_diverging_Crane():
     K = K_branch_diverging_Crane(0.146, 0.116, 0.02525, 0.01983, angle=90)
     assert_close(K, 1.1456727552755597)
 
+    # 60 degree wye uses wye constants H=1, J=2 per Crane Table 2-3 (0-60 deg)
+    K = K_branch_diverging_Crane(0.146, 0.146, 0.025, 0.025, angle=60)
+    assert_close(K, 0.525)
+
 
 def test_K_run_diverging_Crane():
     K = K_run_diverging_Crane(0.146, 0.146, 1515*liter/minute, 950*liter/minute, angle=45.)
