@@ -75,6 +75,16 @@ from fluids.numerics.doubledouble import (
     sqrt_imag_dd,
     square_dd,
 )
+from fluids.numerics.pade_evaluation import (
+    pade,
+    pade_and_der,
+    pade_and_der2,
+    pade_and_der3,
+    pade_stable,
+    pade_stable_and_der,
+    pade_stable_and_der2,
+    pade_stable_and_der3,
+)
 from fluids.numerics.polynomial_evaluation import (
     exp_horner_backwards,
     exp_horner_backwards_and_der,
@@ -320,6 +330,14 @@ __all__ = [
     "one_sided_secant",
     "oscillation_checker",
     "oscillation_checking_wrapper",
+    "pade",
+    "pade_and_der",
+    "pade_and_der2",
+    "pade_and_der3",
+    "pade_stable",
+    "pade_stable_and_der",
+    "pade_stable_and_der2",
+    "pade_stable_and_der3",
     "pi",
     "poly_convert",
     "poly_fit_integral_over_T_value",

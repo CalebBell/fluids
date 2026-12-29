@@ -2780,5 +2780,55 @@ def test_newton_bisection_bracket_width_exit():
     assert calls[0] <= 25
 
 
+def test_pade_evaluation():
+    from fluids.numerics import (
+        derivative,
+        pade,
+        pade_and_der,
+        pade_and_der2,
+        pade_and_der3,
+        pade_stable,
+        pade_stable_and_der,
+        pade_stable_and_der2,
+        pade_stable_and_der3,
+    )
 
+    num = [0.868266, -0.52144, 0.101404]
+    den = [1.467, 9.714, 1.0]
+    x = 0.75
 
+    f = pade(num, den, x)
+    f1, df1 = pade_and_der(num, den, x)
+    f2, df2, d2f2 = pade_and_der2(num, den, x)
+    f3, df3, d2f3, d3f3 = pade_and_der3(num, den, x)
+
+    assert_close(f, f1, rtol=1e-15)
+    assert_close(f, f2, rtol=1e-15)
+    assert_close(f, f3, rtol=1e-15)
+    assert_close(df1, df2, rtol=1e-15)
+    assert_close(df1, df3, rtol=1e-15)
+    assert_close(d2f2, d2f3, rtol=1e-15)
+
+    assert_close(df3, derivative(lambda t: pade(num, den, t), x, dx=1e-6), rtol=1e-9)
+    assert_close(d2f3, derivative(lambda t: pade_and_der(num, den, t)[1], x, dx=1e-6), rtol=1e-9)
+    assert_close(d3f3, derivative(lambda t: pade_and_der2(num, den, t)[2], x, dx=1e-6), rtol=1e-9)
+
+    offset = -0.3
+    scale = 1.0/562.02
+    T = 400.0
+    fs = pade_stable(T, num, den, offset, scale)
+    fs1, dfs1 = pade_stable_and_der(T, num, den, offset, scale)
+    fs2, dfs2, d2fs2 = pade_stable_and_der2(T, num, den, offset, scale)
+    fs3, dfs3, d2fs3, d3fs3 = pade_stable_and_der3(T, num, den, offset, scale)
+
+    assert_close(fs, pade(num, den, offset + scale*T), rtol=1e-15)
+    assert_close(fs, fs1, rtol=1e-15)
+    assert_close(fs, fs2, rtol=1e-15)
+    assert_close(fs, fs3, rtol=1e-15)
+    assert_close(dfs1, dfs2, rtol=1e-15)
+    assert_close(dfs1, dfs3, rtol=1e-15)
+    assert_close(d2fs2, d2fs3, rtol=1e-15)
+
+    assert_close(dfs3, derivative(lambda t: pade_stable(t, num, den, offset, scale), T, dx=1e-3), rtol=1e-9)
+    assert_close(d2fs3, derivative(lambda t: pade_stable_and_der(t, num, den, offset, scale)[1], T, dx=1e-3), rtol=1e-9)
+    assert_close(d3fs3, derivative(lambda t: pade_stable_and_der2(t, num, den, offset, scale)[2], T, dx=1e-3), rtol=1e-9)
