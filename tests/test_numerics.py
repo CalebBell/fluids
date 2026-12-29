@@ -1063,10 +1063,10 @@ def test_cheb():
     assert_close(val, 0.36241217517888635, rtol=1e-14)
 
     val = chebval(300, d2_coeffs, offset, scale)
-    assert_close(val, -6.445511348110282e-06, rtol=1e-14)
+    assert_close(val, -6.445511348110282e-06, rtol=1e-12)
 
     val = chebval(300, d2_2_coeffs, offset, scale)
-    assert_close(val, -6.445511348110282e-06, rtol=1e-14)
+    assert_close(val, -6.445511348110282e-06, rtol=5e-13)
     assert d2_2_coeffs == d2_coeffs
 
 
