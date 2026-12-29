@@ -3346,7 +3346,7 @@ def halley_compat_numba(func, x, *args):
 
 def newton(func, x0, fprime=None, args=(), maxiter=100,
            fprime2=None, low=None, high=None, damping=1.0, ytol=None,
-           xtol=1.48e-8, require_eval=False, require_xtol=True, damping_func=None,
+           xtol=1.48e-8, require_eval="step_only", require_xtol=True, damping_func=None,
            bisection=False, additional_guesses=False,
            max_bound_hits=4, kwargs={}):
     """Newton's method designed to be mostly compatible with SciPy's
@@ -3369,6 +3369,11 @@ def newton(func, x0, fprime=None, args=(), maxiter=100,
     From scipy, with some modifications!
     https://github.com/scipy/scipy/blob/v1.1.0/scipy/optimize/zeros.py#L66-L206
     """
+    if require_eval is True:
+        require_eval = "evaluate"
+    elif require_eval is False:
+        require_eval = "step_only"
+    # require_eval is one of 'evaluate', 'step_only', 'curvature_only'
     p0 = 1.0*x0
     p1 = None
     p2 = None
@@ -3377,6 +3382,8 @@ def newton(func, x0, fprime=None, args=(), maxiter=100,
     fval1 = None
     fval2 = None
     fval3 = None
+    fder0 = None
+    actual_step0 = None
     if bisection:
         a, b = None, None
         fa, fb = None, None
@@ -3416,10 +3423,25 @@ def newton(func, x0, fprime=None, args=(), maxiter=100,
             if not stuck and p3 is not None:
                 stuck = p3 == p0# or fval == fval3# triple loop
 
+        bisected_bad_fder = False
         if fval == 0.0:
             # print('Completed search, fval is zer0')
             return p0 # Cannot continue or already finished
-        elif bad_fder or bad_fval or stuck:
+        elif bisection and bad_fder and not bad_fval and not stuck:
+            if fval < 0.0:
+                a = p0
+                fa = fval
+            else:
+                b = p0
+                fb = fval
+            if a is not None and b is not None:
+                if xtol is not None and abs(b - a) <= abs(xtol*p0) and (ytol is None or abs(fval) <= ytol):
+                    return p0
+                p = 0.5*(a + b)
+                base_step = 0.0
+                bisected_bad_fder = True
+
+        if not bisected_bad_fder and (bad_fder or bad_fval or stuck):
             if not bad_fval and (ytol is not None and abs(fval) < ytol):
                 return p0
             if stuck and (not additional_guesses or did_additional_guesses):
@@ -3478,49 +3500,58 @@ def newton(func, x0, fprime=None, args=(), maxiter=100,
                     continue
                 else:
                     p0 = guess
+                    actual_step0 = None
                     recovered = True
                     # print(f'Found point the search can continue from {p0}')
                     break
             if not recovered:
                 raise UnconvergedError(f"Derivative became zero on iteration {it}, guess={p0:f} ")
 
-        if bisection:
-            if fval < 0.0:
-                a = p0
-                fa = fval
+        if not bisected_bad_fder:
+            if bisection:
+                if fval < 0.0:
+                    a = p0
+                    fa = fval
+                else:
+                    b = p0 # b always has positive value of error
+                    fb = fval
+            fder_inv = 1.0/fder
+            # Compute the next point
+            base_step = fval*fder_inv
+            if damping_func is not None:
+                if fprime2 is not None:
+                    damped_step = base_step/(1.0 - 0.5*base_step*fcurv*fder_inv)
+                else:
+                    damped_step = base_step
+                p = damping_func(p0, -damped_step, damping)
+            elif fprime2 is None or isnan(fcurv) or isinf(fcurv):
+                p = p0 - base_step*damping
             else:
-                b = p0 # b always has positive value of error
-                fb = fval
-        fder_inv = 1.0/fder
-        # Compute the next point
-        step = fval*fder_inv
-        if damping_func is not None:
-            if fprime2 is not None:
-                step = step/(1.0 - 0.5*step*fcurv*fder_inv)
-            p = damping_func(p0, -step, damping)
-        elif fprime2 is None or isnan(fcurv) or isinf(fcurv):
-            p = p0 - step*damping
-        else:
-            newton_step = step*damping
-            halley_step = newton_step/(1.0 - 0.5*step*fcurv*fder_inv)
-            if halley_step*newton_step < 0.0:
-                # Both changes go in a different direction, therefore only use the newton step
-                p = p0 - newton_step
-            else:
-                p = p0 - halley_step
+                newton_step = base_step*damping
+                halley_step = newton_step/(1.0 - 0.5*base_step*fcurv*fder_inv)
+                if halley_step*newton_step < 0.0:
+                    # Both changes go in a different direction, therefore only use the newton step
+                    p = p0 - newton_step
+                else:
+                    p = p0 - halley_step
 
-        if bisection and a is not None and b is not None:
-            if ((not (a < p < b) and not (b < p < a)) or it > 40):
-                # Arbitrary switch to bisection if we should have converged by now.
-                # A common issue is when the derivative has a small numerical issue around something
-#                if p < 0.0:
-#                    if p < a:
-                # print('bisecting')
-                p = 0.5*(a + b)
-#                else:
-#                    if p > b:
-#                        p = 0.5*(a + b)
-
+            if bisection and a is not None and b is not None:
+                # When the step is so small that adding it to p0 still leaves the answer p0
+                # (e.g. 2.23606797749979 + -1.986e-16 == 2.23606797749979,
+                # hex 0x1.1e3779b97f4a8p+1 + -0x1.c9f25c5bfedd9p-53 == 0x1.1e3779b97f4a8p+1).
+                # Because we just moved our bounds to a = p0 or b = p0, p == a or p == b means
+                # (a < p < b) fails and the answer that is so correct newton won't move it,
+                # gets forced into bisecting; but the other bound may be very far away and take
+                # many steps to converge
+                step_already_converged = xtol is not None and abs(p - p0) < abs(xtol*p) and (ytol is None or abs(fval) <= ytol)
+                # definitely_not_quadratic_convergence is the check brenth does - if our current step is not
+                # less than half the previous step, we should bisect
+                definitely_not_quadratic_convergence = p2 is not None and p1 != p2 and abs(p - p0) >= 0.5*abs(p1 - p2)
+                # also bisect if iteration count is high
+                if not step_already_converged and ((not (a < p < b) and not (b < p < a)) or definitely_not_quadratic_convergence or it > 40):
+                    if xtol is not None and abs(b - a) <= abs(xtol*p0) and (ytol is None or abs(fval) <= ytol):
+                        return p0
+                    p = 0.5*(a + b)
         if low is not None and p < low:
             hit_low += 1
             if p0 == low and hit_low > max_bound_hits:
@@ -3539,27 +3570,68 @@ def newton(func, x0, fprime=None, args=(), maxiter=100,
                     raise UnconvergedError(f"Failed to converge; maxiter ({maxiter}) reached, value={p:f} ")
             p = high
 
+        actual_step = p - p0
+        pure_newton_step = (not bisected_bad_fder) and (p == p0 - base_step)
+        curvature_met = False
+        if require_eval == "curvature_only" and pure_newton_step and xtol is not None:
+            actual_step_abs = abs(actual_step)
+            # Newton's method's convergence is quadratic. It's common to move from e.g.
+            # 1e-9 relative difference from the root, to exactly the correct root. If
+            # the required solution returned must be extremely tight like xtol=1e-13
+            # without absolute value tolerance ytol specified, the situation becomes
+            # that abs(actual_step) <= abs(xtol*p) is not met because the step was just
+            # large, despite stepping right onto the solution
+            # Another iteration will confirm the problem has been solved.
+            # If the step was fairly small relative to the point though (as it should
+            # be near convergence), we can play a trick to guess how much the next step will change
+            # the answer (the magnitude of the step is used for convergence checking purposes)
+            if actual_step_abs <= 1e-5*abs(p):
+                if p1 is not None and fder0 is not None and p0 != p1:
+                    dder_dx_secant = abs((fder - fder0)/(p0 - p1))
+                    # Project the step the next iteration would take - cancel the delta fder by dividing by the current fder;
+                    # multiply by the current step to cancel out the delta step, then again to project the step
+                    next_step_secant = 0.5*dder_dx_secant/abs(fder)*actual_step_abs*actual_step_abs
+                else:
+                    next_step_secant = inf
+                if actual_step0 is not None and actual_step0 != 0.0:
+                    dstep = abs(actual_step/actual_step0) # dimensionless, quadratic convergence projection
+                    next_step_step = actual_step_abs*dstep*dstep
+                else:
+                    next_step_step = 0.0
+                # If both of the two next step estimates believe the step will be under 1/32 of the
+                # xtol criteria, (1/32 is arbitrarily chosen - can be lower or higher), and we know
+                # we are quadratically converging because the newton step worked and was already < 1e-5 of the
+                # current point, we are extremely likely to have surpassed our desired convergence tightness
+                # already; although we haven't observed it between subsequent x steps, we aren't going to move
+                # very far next step
+                # SOURCES: Solving Ordinary Differential Equations II, RADAU5 supposedly uses
+                # 0.1 and 0.03 in tighter problems instead of 1/32; 0.1 in CVODE SUNDIALS
+                # 1/32 was picked observing convergence on helmholtz EOS density
+                curvature_met = max(next_step_secant, next_step_step) <= (1.0/32.0)*abs(xtol*p)
+
         # p0 is last point (fval at that point), p is new (unknown fval)
         it += 1
         if ytol is not None and xtol is not None:
             # Meet both tolerance - new value is under ytol, and old value
             ytol_met = abs(fval) <= ytol
-            xtol_met = abs(p - p0) <= abs(xtol*p) # Has to be less or equal to for the case of zero!
+            xtol_met = abs(actual_step) <= abs(xtol*p) or curvature_met # Has to be less or equal to for the case of zero!
             if (xtol_met and ytol_met) or (not require_xtol and ytol_met):
-                if require_eval:
+                if require_eval == "evaluate":
                     return p0
                 return p
         elif xtol is not None:
-            if abs(p - p0) < abs(xtol*p):
-                if require_eval:
+            if abs(actual_step) < abs(xtol*p) or curvature_met:
+                if require_eval == "evaluate":
                     return p0
                 return p
         elif ytol is not None:
             if abs(fval) < ytol:
-                if require_eval:
+                if require_eval == "evaluate":
                     return p0
                 return p
         fval0, fval1, fval2, fval3 = fval, fval0, fval1, fval2
+        fder0 = None if bisected_bad_fder else fder
+        actual_step0 = actual_step if pure_newton_step else None
         if isnan(p) or isinf(p):
             raise UnconvergedError(f"Cannot continue - math error in function value on iteration {it}, guess={p:f}, value={fval:f}")
         # print([p, p0, p1, p2], [fval, fval0, fval1, fval2], ytol_met, xtol_met)

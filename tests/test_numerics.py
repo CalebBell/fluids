@@ -2665,3 +2665,120 @@ def test_hessian():
     assert_close3d(result, expected, rtol=1e-5)
 
 
+def test_newton_curvature_only_saves_evaluation():
+    from fluids.numerics import epsilon, newton
+
+    def solve_with_count(require_eval):
+        calls = [0]
+        def f(x):
+            calls[0] += 1
+            return x*x - 2.0, 2.0*x
+        root = newton(f, 1.5, fprime=True, xtol=2.0*epsilon, require_eval=require_eval)
+        return root, calls[0]
+
+    r_eval, n_eval = solve_with_count('evaluate')
+    r_step, n_step = solve_with_count('step_only')
+    r_curv, n_curv = solve_with_count('curvature_only')
+
+    target = sqrt(2.0)
+    assert abs(r_eval - target) <= 2.0*epsilon*target
+    assert abs(r_step - target) <= 2.0*epsilon*target
+    assert abs(r_curv - target) <= 2.0*epsilon*target
+    assert n_curv == n_step - 1
+    assert n_step == n_eval
+
+
+def test_newton_curvature_only_high_curvature():
+    from fluids.numerics import epsilon, newton
+
+    def f_cubic(x):
+        dx = x - 2.0
+        return dx*dx*dx + 1e-10*dx, 3.0*dx*dx + 1e-10
+
+    r_cubic = newton(f_cubic, 2.1, fprime=True, xtol=2.0*epsilon, require_eval='curvature_only')
+    assert abs(r_cubic - 2.0) <= 2.0*epsilon*2.0
+
+    def f_exp(x):
+        e = exp(100.0*(x - 1.0))
+        return e - 1.0, 100.0*e
+
+    r_exp = newton(f_exp, 1.05, fprime=True, xtol=2.0*epsilon, require_eval='curvature_only')
+    assert abs(r_exp - 1.0) <= 2.0*epsilon
+
+
+def test_newton_curvature_only_inflection_point():
+    from fluids.numerics import epsilon, newton
+
+    def solve_with_count(require_eval):
+        calls = [0]
+        def f(x):
+            calls[0] += 1
+            dx = x - 1.0
+            return sin(dx), cos(dx)
+        root = newton(f, 1.5, fprime=True, xtol=2.0*epsilon, require_eval=require_eval)
+        return root, calls[0]
+
+    r_step, n_step = solve_with_count('step_only')
+    r_curv, n_curv = solve_with_count('curvature_only')
+
+    assert abs(r_step - 1.0) <= 2.0*epsilon
+    assert abs(r_curv - 1.0) <= 2.0*epsilon
+    assert n_curv <= n_step
+
+
+def test_newton_bisection_step_already_converged():
+    from fluids.numerics import epsilon, newton
+
+    calls = [0]
+    def f(x):
+        calls[0] += 1
+        return x*x - 5.0, 2.0*x
+
+    root = newton(f, 1.0, fprime=True, xtol=2.0*epsilon, bisection=True, require_eval='step_only')
+    assert abs(root - sqrt(5.0)) <= 2.0*epsilon*sqrt(5.0)
+    assert calls[0] <= 10
+
+
+def test_newton_bisection_stalled_step_bisects():
+    from math import atan
+    from fluids.numerics import newton
+
+    calls = [0]
+    def f(x):
+        calls[0] += 1
+        d = x - 1.0
+        return atan(d), 1.0/(1.0 + d*d)
+
+    root = newton(f, 2.39, fprime=True, xtol=1e-12, bisection=True, require_eval='step_only')
+    assert abs(root - 1.0) <= 1e-12
+    assert calls[0] <= 8
+
+
+def test_newton_bisection_zero_derivative_bisects():
+    from fluids.numerics import epsilon, newton
+
+    calls = [0]
+    def f(x):
+        calls[0] += 1
+        return x*x*x - 3.0*x + 1.0, 3.0*x*x - 3.0
+
+    root = newton(f, -0.8, fprime=True, low=-1.0, high=1.0, xtol=2.0*epsilon, bisection=True, require_eval='curvature_only')
+    assert abs(root*root*root - 3.0*root + 1.0) <= 1e-14
+    assert calls[0] <= 8
+
+
+def test_newton_bisection_bracket_width_exit():
+    from fluids.numerics import newton
+
+    calls = [0]
+    def f(x):
+        calls[0] += 1
+        return (-1e-6 if x < 1.0 else 1e-6), 1.0
+
+    root = newton(f, 1.0 + 1e-10, fprime=True, xtol=1e-12, bisection=True, require_eval='step_only')
+    assert abs(root - 1.0) <= 1e-12
+    assert calls[0] <= 25
+
+
+
+
