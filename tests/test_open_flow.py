@@ -21,7 +21,9 @@ SOFTWARE.
 """
 
 
-from fluids.numerics import assert_close, assert_close1d
+import numpy as np
+
+from fluids.numerics import assert_close, assert_close1d, splev
 from fluids.open_flow import (
     C_Chezy_to_n_Manning,
     Q_weir_rectangular_full_Ackers,
@@ -31,6 +33,8 @@ from fluids.open_flow import (
     Q_weir_rectangular_Kindsvater_Carter,
     Q_weir_rectangular_SIA,
     Q_weir_V_Shen,
+    Shen_1981_V_notch_weir_Ce_tck,
+    Shen_1981_V_notch_weir_kh_tck,
     V_Chezy,
     V_Manning,
     n_dicts,
@@ -38,12 +42,22 @@ from fluids.open_flow import (
 )
 
 
+def test_Q_weir_V_Shen(references_dir):
+    assert_close(Q_weir_V_Shen(0.6, angle=45), 0.15961450515041484, rtol=1e-12)
+    assert_close(Q_weir_V_Shen(1.2), 2.158418917171252, rtol=1e-12)
+
+    folder = references_dir / "open_flow/V-Notch Weirs/Shen 1981"
+    ce = np.loadtxt(folder / "Shen_1981_Fig12.csv", delimiter=",", skiprows=1)
+    for angle, value in ce:
+        assert_close(splev(angle, Shen_1981_V_notch_weir_Ce_tck), value, rtol=1e-12)
+
+    kh = np.loadtxt(folder / "Shen_1981_Fig4.csv", delimiter=",", skiprows=1)
+    # Allow for averaging the pairs near 27 and 59 degrees before fitting.
+    for angle, kh_ft in kh:
+        assert_close(splev(angle, Shen_1981_V_notch_weir_kh_tck), kh_ft*0.3048, rtol=0.02)
+
+
 def test_open_flow():
-    Q1 = Q_weir_V_Shen(0.6, angle=45)
-    Q2 = Q_weir_V_Shen(1.2)
-
-    assert_close1d([Q1, Q2], [0.21071725775478228, 2.8587083148501078])
-
     Q1 = Q_weir_rectangular_Kindsvater_Carter(0.2, 0.5, 1.0)
     assert_close(Q1, 0.15545928949179422)
 

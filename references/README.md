@@ -1,0 +1,1 @@
+This folder contains reference material without distribution restrictions .This allows for making plot digitizations reproducible.
