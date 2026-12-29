@@ -2832,3 +2832,44 @@ def test_pade_evaluation():
     assert_close(dfs3, derivative(lambda t: pade_stable(t, num, den, offset, scale), T, dx=1e-3), rtol=1e-9)
     assert_close(d2fs3, derivative(lambda t: pade_stable_and_der(t, num, den, offset, scale)[1], T, dx=1e-3), rtol=1e-9)
     assert_close(d3fs3, derivative(lambda t: pade_stable_and_der2(t, num, den, offset, scale)[2], T, dx=1e-3), rtol=1e-9)
+
+
+def test_exp_horner_ln_T():
+    from math import exp, log, sqrt
+    from fluids.numerics import (
+        derivative,
+        exp_horner_ln_T,
+        exp_horner_ln_T_and_der,
+        exp_horner_ln_T_and_der2,
+        exp_horner_ln_T_and_der3,
+    )
+
+    eps_k = 103.3
+    sigma = 0.3656
+    C = 2.66958e-8
+    M = 0.0289586
+    a = [0.431, -0.4623, 0.08406, 0.005341, -0.00331]
+    coeffs = [-a[4], -a[3], -a[2], 0.5 - a[1], log(C*sqrt(M*eps_k)/(sigma*sigma)) - a[0]]
+
+    T = 350.0
+    Tstar = T/eps_k
+    lnTstar = log(Tstar)
+    omega = exp(sum(ai*lnTstar**i for i, ai in enumerate(a)))
+    expected = C*sqrt(M*T)/(sigma*sigma*omega)
+
+    f = exp_horner_ln_T(T, eps_k, coeffs)
+    f1, df1 = exp_horner_ln_T_and_der(T, eps_k, coeffs)
+    f2, df2, d2f2 = exp_horner_ln_T_and_der2(T, eps_k, coeffs)
+    f3, df3, d2f3, d3f3 = exp_horner_ln_T_and_der3(T, eps_k, coeffs)
+
+    assert_close(f, expected, rtol=1e-14)
+    assert_close(f, f1, rtol=1e-15)
+    assert_close(f, f2, rtol=1e-15)
+    assert_close(f, f3, rtol=1e-15)
+    assert_close(df1, df2, rtol=1e-15)
+    assert_close(df1, df3, rtol=1e-15)
+    assert_close(d2f2, d2f3, rtol=1e-15)
+
+    assert_close(df3, derivative(lambda t: exp_horner_ln_T(t, eps_k, coeffs), T, dx=1e-3), rtol=1e-9)
+    assert_close(d2f3, derivative(lambda t: exp_horner_ln_T_and_der(t, eps_k, coeffs)[1], T, dx=1e-3), rtol=1e-9)
+    assert_close(d3f3, derivative(lambda t: exp_horner_ln_T_and_der2(t, eps_k, coeffs)[2], T, dx=1e-3), rtol=1e-9)

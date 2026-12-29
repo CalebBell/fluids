@@ -32,6 +32,10 @@ __all__ = [
     "exp_horner_backwards_ln_tau",
     "exp_horner_backwards_ln_tau_and_der",
     "exp_horner_backwards_ln_tau_and_der2",
+    "exp_horner_ln_T",
+    "exp_horner_ln_T_and_der",
+    "exp_horner_ln_T_and_der2",
+    "exp_horner_ln_T_and_der3",
     "exp_horner_stable",
     "exp_horner_stable_and_der",
     "exp_horner_stable_and_der2",
@@ -449,3 +453,47 @@ def horner_log(coeffs, log_coeff, x):
 def horner_stable_log(x, coeffs, offset, scale, log_coeff):
     tot = horner_stable(x, coeffs, offset, scale)
     return tot + log_coeff*log(x)
+
+
+def exp_horner_ln_T(T, Tref, coeffs):
+    u = log(T/Tref)
+    return trunc_exp(horner(coeffs, u))
+
+
+def exp_horner_ln_T_and_der(T, Tref, coeffs):
+    u = log(T/Tref)
+    p, dp = horner_and_der(coeffs, u)
+    val = trunc_exp(p)
+    return val, val*dp/T
+
+
+def exp_horner_ln_T_and_der2(T, Tref, coeffs):
+    u = log(T/Tref)
+    p, dp, d2p = horner_and_der2(coeffs, u)
+    val = trunc_exp(p)
+    T_inv = 1.0/T
+    der = val*dp*T_inv
+    der2 = val*(dp*dp - dp + d2p)*T_inv*T_inv
+    return val, der, der2
+
+
+def exp_horner_ln_T_and_der3(T, Tref, coeffs):
+    """
+    from sympy import *
+    T, Tref = symbols('T, Tref')
+    P = Function('P')
+    f = exp(P(log(T/Tref)))
+    d1 = simplify(diff(f, T))
+    d2 = simplify(diff(f, T, 2))
+    d3 = simplify(diff(f, T, 3))
+    """
+    u = log(T/Tref)
+    p, dp, d2p, d3p = horner_and_der3(coeffs, u)
+    val = trunc_exp(p)
+    T_inv = 1.0/T
+    T_inv2 = T_inv*T_inv
+    dp2 = dp*dp
+    der = val*dp*T_inv
+    der2 = val*(dp2 - dp + d2p)*T_inv2
+    der3 = val*(dp2*dp - 3.0*dp2 + 3.0*dp*d2p + 2.0*dp - 3.0*d2p + d3p)*T_inv2*T_inv
+    return val, der, der2, der3
