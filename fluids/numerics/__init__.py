@@ -126,6 +126,12 @@ from fluids.numerics.polynomial_evaluation import (
     horner_stable_ln_tau_and_der2,
     horner_stable_ln_tau_and_der3,
     horner_stable_log,
+    power_sum,
+    power_sum_and_der,
+    power_sum_and_der2,
+    power_sum_and_der3,
+    power_sum_integral,
+    power_sum_integral_over_x,
 )
 from fluids.numerics.polynomial_roots import roots_cubic, roots_cubic_a1, roots_cubic_a2, roots_quadratic, roots_quartic
 from fluids.numerics.polynomial_utils import (
@@ -354,6 +360,12 @@ __all__ = [
     "polyint",
     "polyint_over_x",
     "polyint_over_x_stable",
+    "power_sum",
+    "power_sum_and_der",
+    "power_sum_and_der2",
+    "power_sum_and_der3",
+    "power_sum_integral",
+    "power_sum_integral_over_x",
     "polyint_stable",
     "polylog2",
     "polynomial_offset_scale",

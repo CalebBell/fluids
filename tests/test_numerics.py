@@ -2873,3 +2873,50 @@ def test_exp_horner_ln_T():
     assert_close(df3, derivative(lambda t: exp_horner_ln_T(t, eps_k, coeffs), T, dx=1e-3), rtol=1e-9)
     assert_close(d2f3, derivative(lambda t: exp_horner_ln_T_and_der(t, eps_k, coeffs)[1], T, dx=1e-3), rtol=1e-9)
     assert_close(d3f3, derivative(lambda t: exp_horner_ln_T_and_der2(t, eps_k, coeffs)[2], T, dx=1e-3), rtol=1e-9)
+
+
+def test_power_sum():
+    from fluids.numerics import (
+        derivative,
+        power_sum,
+        power_sum_and_der,
+        power_sum_and_der2,
+        power_sum_and_der3,
+        power_sum_integral,
+        power_sum_integral_over_x,
+        quad,
+    )
+
+    coeffs = [1.76805e-05, -5.56942e-05, 4.87177e-05, 1.2e-6]
+    powers = [0.0, 0.25, 0.5, -1.0]
+    offset = 0.0
+    scale = 1.0/469.7
+    T = 350.0
+
+    f = power_sum(T, coeffs, powers, offset, scale)
+    f1, df1 = power_sum_and_der(T, coeffs, powers, offset, scale)
+    f2, df2, d2f2 = power_sum_and_der2(T, coeffs, powers, offset, scale)
+    f3, df3, d2f3, d3f3 = power_sum_and_der3(T, coeffs, powers, offset, scale)
+
+    assert_close(f, f1, rtol=1e-15)
+    assert_close(f, f2, rtol=1e-15)
+    assert_close(f, f3, rtol=1e-15)
+    assert_close(df1, df2, rtol=1e-15)
+    assert_close(df1, df3, rtol=1e-15)
+    assert_close(d2f2, d2f3, rtol=1e-15)
+
+    assert_close(df3, derivative(lambda t: power_sum(t, coeffs, powers, offset, scale), T, dx=1e-3), rtol=1e-9)
+    assert_close(d2f3, derivative(lambda t: power_sum_and_der(t, coeffs, powers, offset, scale)[1], T, dx=1e-3), rtol=1e-9)
+    assert_close(d3f3, derivative(lambda t: power_sum_and_der2(t, coeffs, powers, offset, scale)[2], T, dx=1e-3), rtol=1e-9)
+
+    val_int = power_sum_integral(300.0, 400.0, coeffs, powers, offset, scale)
+    val_quad = quad(lambda t: power_sum(t, coeffs, powers, offset, scale), 300.0, 400.0)[0]
+    assert_close(val_int, val_quad, rtol=1e-12)
+
+    val_int_over_x = power_sum_integral_over_x(300.0, 400.0, coeffs, powers, scale)
+    val_quad_over_x = quad(lambda t: power_sum(t, coeffs, powers, 0.0, scale)/t, 300.0, 400.0)[0]
+    assert_close(val_int_over_x, val_quad_over_x, rtol=1e-12)
+
+
+
+

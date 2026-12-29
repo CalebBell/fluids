@@ -65,6 +65,12 @@ __all__ = [
     "horner_stable_ln_tau_and_der2",
     "horner_stable_ln_tau_and_der3",
     "horner_stable_log",
+    "power_sum",
+    "power_sum_and_der",
+    "power_sum_and_der2",
+    "power_sum_and_der3",
+    "power_sum_integral",
+    "power_sum_integral_over_x",
 ]
 
 
@@ -497,3 +503,112 @@ def exp_horner_ln_T_and_der3(T, Tref, coeffs):
     der2 = val*(dp2 - dp + d2p)*T_inv2
     der3 = val*(dp2*dp - 3.0*dp2 + 3.0*dp*d2p + 2.0*dp - 3.0*d2p + d3p)*T_inv2*T_inv
     return val, der, der2, der3
+
+
+def power_sum(x, coeffs, powers, offset=0.0, scale=1.0):
+    u = offset + scale*x
+    tot = 0.0
+    for i in range(len(coeffs)):
+        tot += coeffs[i]*(u**powers[i])
+    return tot
+
+
+def power_sum_and_der(x, coeffs, powers, offset=0.0, scale=1.0):
+    u = offset + scale*x
+    u_inv = 1.0/u
+    f = 0.0
+    df = 0.0
+    for i in range(len(coeffs)):
+        p = powers[i]
+        t = coeffs[i]*(u**p)
+        f += t
+        df += t*p*u_inv
+    return f, df*scale
+
+
+def power_sum_and_der2(x, coeffs, powers, offset=0.0, scale=1.0):
+    u = offset + scale*x
+    u_inv = 1.0/u
+    u_inv2 = u_inv*u_inv
+    f = 0.0
+    df = 0.0
+    d2f = 0.0
+    for i in range(len(coeffs)):
+        p = powers[i]
+        t = coeffs[i]*(u**p)
+        f += t
+        df += t*p*u_inv
+        d2f += t*p*(p - 1.0)*u_inv2
+    return f, df*scale, d2f*scale*scale
+
+
+def power_sum_and_der3(x, coeffs, powers, offset=0.0, scale=1.0):
+    """
+    from sympy import *
+    x, c, p, offset, scale = symbols('x, c, p, offset, scale')
+    u = offset + scale*x
+    f = c*u**p
+    d1 = simplify(diff(f, x))
+    d2 = simplify(diff(f, x, 2))
+    d3 = simplify(diff(f, x, 3))
+    """
+    u = offset + scale*x
+    u_inv = 1.0/u
+    u_inv2 = u_inv*u_inv
+    u_inv3 = u_inv2*u_inv
+    f = 0.0
+    df = 0.0
+    d2f = 0.0
+    d3f = 0.0
+    for i in range(len(coeffs)):
+        p = powers[i]
+        t = coeffs[i]*(u**p)
+        f += t
+        df += t*p*u_inv
+        d2f += t*p*(p - 1.0)*u_inv2
+        d3f += t*p*(p - 1.0)*(p - 2.0)*u_inv3
+    scale2 = scale*scale
+    return f, df*scale, d2f*scale2, d3f*scale2*scale
+
+
+def power_sum_integral(x1, x2, coeffs, powers, offset=0.0, scale=1.0):
+    """
+    from sympy import *
+    x, c, p, offset, scale = symbols('x, c, p, offset, scale')
+    u = offset + scale*x
+    integrate(c*u**p, x)
+    integrate(c/u, x)
+    """
+    u1 = offset + scale*x1
+    u2 = offset + scale*x2
+    tot = 0.0
+    for i in range(len(coeffs)):
+        c = coeffs[i]
+        p = powers[i]
+        if p == -1.0:
+            tot += c*log(u2/u1)
+        else:
+            p1 = p + 1.0
+            tot += c*(u2**p1 - u1**p1)/p1
+    return tot/scale
+
+
+def power_sum_integral_over_x(x1, x2, coeffs, powers, scale=1.0):
+    """
+    from sympy import *
+    x, c, p, scale = symbols('x, c, p, scale')
+    u = scale*x
+    integrate(c*u**p/x, x)
+    integrate(c/x, x)
+    """
+    u1 = scale*x1
+    u2 = scale*x2
+    tot = 0.0
+    for i in range(len(coeffs)):
+        c = coeffs[i]
+        p = powers[i]
+        if p == 0.0:
+            tot += c*log(x2/x1)
+        else:
+            tot += c*(u2**p - u1**p)/p
+    return tot
