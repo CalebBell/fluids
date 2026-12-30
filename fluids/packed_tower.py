@@ -79,12 +79,13 @@ __all__: list[str] = [
 
 def dP_demister_dry_Setekleiv_Svendsen(S: float, voidage: float, vs: float, rho: float, mu: float, L: float=1.0) -> float:
     r"""Calculates dry pressure drop across a demister, using the
-    correlation in [1]_. This model is for dry demisters with no holdup only.
+    correlation in Eq. 14 of [1]_. This model is for dry demisters with no
+    holdup only.
 
     .. math::
         \frac{\Delta P \epsilon^2}{\rho_f v^2} = 10.29 - \frac{565}
         {69.6SL - (SL)^2 - 779} - \frac{74.9}{160.9 - 4.85SL} + 45.33\left(
-        \frac{\mu_f \epsilon S^2 L}{\rho_f v}\right)^{0.75}
+        \frac{\mu_f \epsilon S^2 L}{\rho_f v}\right)
 
     Parameters
     ----------
@@ -108,6 +109,13 @@ def dP_demister_dry_Setekleiv_Svendsen(S: float, voidage: float, vs: float, rho:
 
     Notes
     -----
+    .. warning::
+        This correlation has singularities at values of :math:`SL` of
+        approximately 14.0144, 33.1753, and 55.5856. Because of these
+        discontinuities, the correlation should be used with care or not at
+        all. It can predict negative pressure drops or arbitrarily large
+        pressure drops near the singularities.
+
     Useful at startup and in modeling. Dry pressure drop is normally negligible
     compared to wet pressure drop. Coefficients obtained by evolutionary
     programming and may not fit data outside of the limits of the variables.
@@ -115,7 +123,7 @@ def dP_demister_dry_Setekleiv_Svendsen(S: float, voidage: float, vs: float, rho:
     Examples
     --------
     >>> dP_demister_dry_Setekleiv_Svendsen(S=250, voidage=.983, vs=1.2, rho=10, mu=3E-5, L=1)
-    320.3280788941329
+    258.34672718045726
 
     References
     ----------
@@ -125,13 +133,14 @@ def dP_demister_dry_Setekleiv_Svendsen(S: float, voidage: float, vs: float, rho:
        doi:10.1016/j.cherd.2016.01.019.
     """
     term = 10.29 - 565./(69.6*S*L - (S*L)**2 - 779) - 74.9/(160.9 - 4.85*S*L)
-    right = term + 45.33*(mu*voidage*S**2*L/rho/vs)**0.75
+    right = term + 45.33*(mu*voidage*S**2*L/rho/vs)
     return right*rho*vs**2/voidage**2
 
 
 def dP_demister_dry_Setekleiv_Svendsen_lit(S: float, voidage: float, vs: float, rho: float, mu: float, L: float=1.0) -> float:
     r"""Calculates dry pressure drop across a demister, using the
-    correlation in [1]_. This model is for dry demisters with no holdup only.
+    correlation in Eq. 17 of [1]_. This model is for dry demisters with no
+    holdup only.
     Developed with literature data included as well as their own experimental
     data.
 
@@ -162,6 +171,13 @@ def dP_demister_dry_Setekleiv_Svendsen_lit(S: float, voidage: float, vs: float, 
 
     Notes
     -----
+    .. warning::
+        This correlation has singularities at values of :math:`SL` of
+        approximately 14.0144, 33.1959, and 55.5856. Because of these
+        discontinuities, the correlation should be used with care or not at
+        all. It can predict negative pressure drops or arbitrarily large
+        pressure drops near the singularities.
+
     Useful at startup and in modeling. Dry pressure drop is normally negligible
     compared to wet pressure drop. Coefficients obtained by evolutionary
     programming and may not fit data outside of the limits of the variables.

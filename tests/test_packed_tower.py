@@ -21,6 +21,10 @@ SOFTWARE.
 """
 
 
+from math import inf, nextafter
+
+import pytest
+
 from fluids.numerics import assert_close
 from fluids.packed_tower import (
     Robbins,
@@ -36,11 +40,30 @@ from fluids.packed_tower import (
 )
 
 
-def test_packed_tower():
+def test_dP_demister_dry_Setekleiv_Svendsen():
     dP = dP_demister_dry_Setekleiv_Svendsen(S=250.0, voidage=.983, vs=1.2, rho=10.0, mu=3E-5, L=1.0)
-    assert_close(dP, 320.3280788941329)
+    assert_close(dP, 258.34672718045726)
     dP = dP_demister_dry_Setekleiv_Svendsen_lit(S=250.0, voidage=.983, vs=1.2, rho=10.0, mu=3E-5, L=1.0)
     assert_close(dP, 209.083848658307)
+
+
+def test_dP_demister_dry_Setekleiv_Svendsen_singularities():
+    kwargs = dict(voidage=.983, vs=1.2, rho=10.0, mu=3E-5)
+    assert dP_demister_dry_Setekleiv_Svendsen(S=250.0, L=0.13, **kwargs) < 0.0
+
+    # 160.9 - 4.85*S*L = 0  =>  S = 160.9/(4.85*L)
+    L = 1.0
+    S = 160.9/(4.85*L)
+    with pytest.raises(ZeroDivisionError):
+        dP_demister_dry_Setekleiv_Svendsen(S=S, L=L, **kwargs)
+
+    dP_below = dP_demister_dry_Setekleiv_Svendsen(S=nextafter(S, -inf), L=L, **kwargs)
+    assert dP_below < -1e16
+    dP_above = dP_demister_dry_Setekleiv_Svendsen(S=nextafter(S, inf), L=L, **kwargs)
+    assert dP_above > 1e16
+
+
+def test_packed_tower():
     dP = voidage_experimental(m=126.0, rho=8000.0, D=1.0, H=1.0)
     assert_close(dP, 0.9799464771704212)
 
