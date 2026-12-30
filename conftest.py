@@ -12,10 +12,6 @@ has_numba_platform = (platform.machine().lower() in ("i386", "i686", "x86", "x86
 
 def pytest_ignore_collect( collection_path, config):
     """Determine which paths pytest should ignore during test collection."""
-    # Reference scripts run from their own directories and are not tests.
-    if collection_path == config.rootpath / "references":
-        return True
-
     # Normalize path to string
     path = str(collection_path)
 
@@ -56,4 +52,5 @@ def pytest_ignore_collect( collection_path, config):
         if ".rst" in path:
             return True
 
-    return False
+    # Let pytest apply its own collection rules, including norecursedirs.
+    return None
