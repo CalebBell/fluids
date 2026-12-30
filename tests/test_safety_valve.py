@@ -152,6 +152,10 @@ def test_API521_noise():
 
 
 def test_VDI_3732():
-    assert_close(VDI_3732_noise_elevated_flare(3.0), 163.56820384327)
-    assert_close(VDI_3732_noise_ground_flare(3.0), 145.501356332)
+    # The equation adds or removes noise relative to a reference flow of one tonne per hour.
+    m = 1000.0/3600.0
+    assert_close(VDI_3732_noise_ground_flare(m), 100.0)
+    assert_close(VDI_3732_noise_elevated_flare(m), 112.0)
+    assert_close(VDI_3732_noise_elevated_flare(3.0), 129.568204)
+    assert_close(VDI_3732_noise_ground_flare(3.0), 115.501356)
 
