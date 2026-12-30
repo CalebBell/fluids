@@ -73,6 +73,7 @@ jobs:
         WHEEL_FILE=$(ls $GITHUB_WORKSPACE/dist/*.whl)
         uv pip install --python venv/bin/python "fluids[test] @ file://${WHEEL_FILE}"
         cp -r $GITHUB_WORKSPACE/tests .
+        ln -s "$GITHUB_WORKSPACE/references" references
         cp $GITHUB_WORKSPACE/pyproject.toml .
         venv/bin/pytest tests/ -vv -m "not online and not thermo and not numba"
 
@@ -84,6 +85,7 @@ jobs:
         SDIST_FILE=$(ls $GITHUB_WORKSPACE/dist/*.tar.gz)
         uv pip install --python venv/bin/python "fluids[test] @ file://${SDIST_FILE}"
         cp -r $GITHUB_WORKSPACE/tests .
+        ln -s "$GITHUB_WORKSPACE/references" references
         cp $GITHUB_WORKSPACE/pyproject.toml .
         venv/bin/pytest tests/ -vv -m "not online and not thermo and not numba"
 

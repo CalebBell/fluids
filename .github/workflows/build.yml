@@ -87,12 +87,16 @@ jobs:
     - name: Test with pytest
       run: |
         pytest . -v --cov-report html --cov=fluids --cov-report term-missing -m "not online and not thermo"
-        coveralls || true
+      env:
+        PYTHON_GIL: ${{ endsWith(matrix.python-version, 't') && '0' || '' }}
+
+    - name: Upload coverage to Coveralls
+      continue-on-error: true
+      run: coveralls
       env:
         COVERALLS_REPO_TOKEN: ${{ secrets.coveralls }}
         COVERALLS_PARALLEL: true
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        PYTHON_GIL: ${{ endsWith(matrix.python-version, 't') && '0' || '' }}
 
     - name: Upload coverage HTML report
       if: always()
