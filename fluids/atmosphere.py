@@ -232,11 +232,11 @@ class ATMOSPHERE_1976:
     @staticmethod
     def density(T: float, P: float) -> float:
         r"""Method defined in the US Standard Atmosphere 1976 for calculating
-        density of air as a function of `T` and `P`. MW is defined as 28.9644
-        g/mol, and R as 8314.32 J/kmol/K
+        density of air as a function of `T` and `P`. The molar mass of air
+        is MW = 28.9644 kg/kmol and the gas constant is R = 8314.32 J/(kmol K).
 
         .. math::
-            \rho_g = \frac{P\cdot MW}{T\cdot R\cdot 1000}
+            \rho_g = \frac{P\cdot MW}{T\cdot R}
 
         Parameters
         ----------
@@ -249,6 +249,13 @@ class ATMOSPHERE_1976:
         -------
         rho : float
             Mass density, [kg/m^3]
+
+        Examples
+        --------
+        At standard sea-level conditions:
+
+        >>> ATMOSPHERE_1976.density(T=288.15, P=101325.0)
+        1.2249991558877125
         """
         # 0.00348367635597379 = M0/R
         return P*0.00348367635597379/T
