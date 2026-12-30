@@ -42,6 +42,7 @@ Packing Flooding
 
 Demister Pressure Drop
 ----------------------
+.. autofunction:: fluids.packed_tower.dP_demister_dry_Doess
 .. autofunction:: fluids.packed_tower.dP_demister_dry_Setekleiv_Svendsen
 .. autofunction:: fluids.packed_tower.dP_demister_dry_Setekleiv_Svendsen_lit
 .. autofunction:: fluids.packed_tower.dP_demister_wet_ElDessouky
@@ -67,6 +68,7 @@ __all__: list[str] = [
     "Stichlmair_dry",
     "Stichlmair_flood",
     "Stichlmair_wet",
+    "dP_demister_dry_Doess",
     "dP_demister_dry_Setekleiv_Svendsen",
     "dP_demister_dry_Setekleiv_Svendsen_lit",
     "dP_demister_wet_ElDessouky",
@@ -76,6 +78,74 @@ __all__: list[str] = [
 ]
 
 ### Demister
+
+def dP_demister_dry_Doess(S: float, voidage: float, vs: float, rho: float, mu: float, L: float=1.0) -> float:
+    r"""Calculates dry pressure drop across a knitted wire mesh demister
+    using the correlation of Döß et al. [1]_.
+
+    .. math::
+        \Delta P = L\left(\frac{\mu v_s}{k} + \beta\rho v_s^2\right)
+
+    .. math::
+        \frac{1}{k} = 634\left(\frac{S^2}{\epsilon}\right)^{0.754}
+
+    .. math::
+        \beta = 0.201\frac{S}{\epsilon^2}
+
+    Parameters
+    ----------
+    S : float
+        Specific surface area of the demister [m^2/m^3]
+    voidage : float
+        Void fraction of the demister [-]
+    vs : float
+        Superficial gas velocity, Q/A [m/s]
+    rho : float
+        Density of gas [kg/m^3]
+    mu : float
+        Viscosity of gas [Pa*s]
+    L : float, optional
+        Thickness of the demister in the direction of flow [m]
+
+    Returns
+    -------
+    dP : float
+        Pressure drop across a dry demister [Pa]
+
+    Notes
+    -----
+    The pressure drop is calculated using equation 6 of [1]_ with the
+    best fitting correlations selected by the authors (fig 8b
+    solid black line and regression in fig 9a).
+
+    Figure 8b gives the units of the coefficient 634 as
+    :math:`\mathrm{m}^{-3.508}` however the correct units are
+    :math:`\mathrm{m}^{-0.492}`. This appears to have been a
+    presentation error only.
+
+    The authors tested six meshes with air at ambient pressure and
+    superficial velocities from 0.45 to 8 m/s. Their recommended fit
+    has an AARD of 20% against their own and literature data.
+    As the correlation was not developed with high density gases at
+    high pressures, it should not be used for those conditions.
+
+    Examples
+    --------
+    >>> dP_demister_dry_Doess(S=563, voidage=0.975, vs=3.0, rho=1.2, mu=1.82e-5, L=0.15)
+    267.2213979
+
+    References
+    ----------
+    .. [1] Döß, Alexander, Markus Schubert, André Bieberle, Jesline Johnson,
+       Holger Kryk, Felix Flegiel, and Uwe Hampel. "A Unified Approach for
+       the Prediction of Dry Pressure Drop in Knitted-Wire Mesh Demisters."
+       Chemie Ingenieur Technik 96, no. 10 (2024): 1335-1345.
+       doi:10.1002/cite.202300206.
+    """
+    k_inv = 634.0*(S*S/voidage)**0.754
+    beta = 0.201*S/(voidage*voidage)
+    return L*(mu*vs*k_inv + beta*rho*vs*vs)
+
 
 def dP_demister_dry_Setekleiv_Svendsen(S: float, voidage: float, vs: float, rho: float, mu: float, L: float=1.0) -> float:
     r"""Calculates dry pressure drop across a demister, using the

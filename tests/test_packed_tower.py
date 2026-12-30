@@ -31,6 +31,7 @@ from fluids.packed_tower import (
     Stichlmair_dry,
     Stichlmair_flood,
     Stichlmair_wet,
+    dP_demister_dry_Doess,
     dP_demister_dry_Setekleiv_Svendsen,
     dP_demister_dry_Setekleiv_Svendsen_lit,
     dP_demister_wet_ElDessouky,
@@ -38,6 +39,16 @@ from fluids.packed_tower import (
     specific_area_mesh,
     voidage_experimental,
 )
+
+
+def test_dP_demister_dry_Doess():
+    # Mesh III, Table 2
+    kwargs = dict(S=563.0, voidage=0.975, rho=1.2, mu=1.82e-5)
+    assert_close(dP_demister_dry_Doess(vs=3.0, L=0.15, **kwargs), 267.2213979213746)
+    assert_close(dP_demister_dry_Doess(vs=3.0, L=0.30, **kwargs), 534.4427958427492)
+
+    # limit as velocity reaches 0 - no pressure drop
+    assert dP_demister_dry_Doess(vs=0.0, L=0.15, **kwargs) == 0.0
 
 
 def test_dP_demister_dry_Setekleiv_Svendsen():
