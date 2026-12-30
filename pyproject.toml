@@ -74,6 +74,7 @@ test = [
 # For multiarch CI (lighter, no pandas/matplotlib issues, no coverage for speed)
 test-multiarch = [
     "pytest>=6.0",
+    "sympy",
     "thefuzz",
     "pint",
     "pytz",
