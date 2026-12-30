@@ -335,3 +335,31 @@ def test_vacuum_air_leakage_Ryans_Croll():
     assert_close(l, 0.0017965618461104518)
 
 
+def test_liquid_jet_pump_pressure_ratio_retracted():
+    from fluids.jet_pump import liquid_jet_pump_pressure_ratio
+    # When nozzle_retracted=True, (P1 - P2)/(0.5*rhop*vp^2) = 1 + Kp (independent of Ks)
+    res = liquid_jet_pump_pressure_ratio(
+        rhop=998, rhos=1098, Km=0.186, Kd=0.12, Ks=0.11, Kp=0.04,
+        d_nozzle=0.0223829, d_mixing=0.045, d_diffuser=45.0,
+        Qs=0.01, Qp=0.01, P2=133600, P5=200e3, nozzle_retracted=True,
+    )
+    assert_close(res["P1"], 468791.31722947175)
+    # Exact energy balance: with nozzle_retracted=True and P1 = P2 + (1+Kp)*q_p,
+    # suction loss drop P5(Ks=0) - P5(Ks=0.11) == Ks * 0.5 * rhos * vs_annulus^2
+    from math import pi
+    vp = 0.01/(0.25*pi*0.0223829**2)
+    vs_ann = 0.01/(0.25*pi*(0.045**2 - 0.0223829**2))
+    P1_bal = 133600.0 + (1.0 + 0.04)*0.5*998.0*vp**2
+    r0 = liquid_jet_pump_pressure_ratio(
+        998, 1098, 0.186, 0.12, 0.0, 0.04,
+        0.0223829, 0.045, 45.0, 0.01, 0.01,
+        P1=P1_bal, P2=133600.0, P5=None, nozzle_retracted=True,
+    )
+    r1 = liquid_jet_pump_pressure_ratio(
+        998, 1098, 0.186, 0.12, 0.11, 0.04,
+        0.0223829, 0.045, 45.0, 0.01, 0.01,
+        P1=P1_bal, P2=133600.0, P5=None, nozzle_retracted=True,
+    )
+    assert_close(r0["P5"] - r1["P5"], 0.11*0.5*1098.0*vs_ann**2)
+
+

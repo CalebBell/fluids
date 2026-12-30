@@ -1552,7 +1552,7 @@ def _to_solve_Oliphant(D: float, Q: float, SG: float, Tavg: float, L: float, P1:
     return Q - Oliphant(SG=SG, Tavg=Tavg, L=L, D=D, P1=P1, P2=P2, Ts=Ts, Ps=Ps, Zavg=Zavg, E=E)
 
 def Oliphant(SG: float, Tavg: float, L: float | None=None, D: float | None=None, P1: float | None=None, P2: float | None=None, Q: float | None=None, Ts: float=288.7,
-             Ps: float=101325., Zavg: float=1.0, E: float=0.92) -> float:
+             Ps: float=101325., Zavg: float=1.0, E: float=1.0) -> float:
     r"""Calculation function for dealing with flow of a compressible gas in a
     pipeline with the Oliphant formula. Can calculate any of the following,
     given all other inputs:
@@ -1567,8 +1567,8 @@ def Oliphant(SG: float, Tavg: float, L: float | None=None, D: float | None=None,
     presented in [1]_.
 
     .. math::
-        Q = 84.5872\left(D^{2.5} + 0.20915D^3\right)\frac{T_s}{P_s}\left(\frac
-        {P_1^2 - P_2^2}{L\cdot {SG} \cdot T_{avg}}\right)^{0.5}
+        Q = 84.5872 E\left(D^{2.5} + 0.20915D^3\right)\frac{T_s}{P_s}\left(\frac
+        {P_1^2 - P_2^2}{L\cdot {SG} \cdot T_{avg} Z_{avg}}\right)^{0.5}
 
     Parameters
     ----------
@@ -1630,15 +1630,15 @@ def Oliphant(SG: float, Tavg: float, L: float | None=None, D: float | None=None,
     c1 = 84.587176139918568651410168968141078948974609375000
     c2 = 0.2091519350460528670065940559652517549694 # 1/(30.*0.0254**0.5)
     if Q is None and L is not None and D is not None and P1 is not None and P2 is not None:
-        return c1*(D**2.5 + c2*D**3)*Ts/Ps*sqrt((P1**2-P2**2)/(L*SG*Tavg))
+        return c1*E*(D**2.5 + c2*D**3)*Ts/Ps*sqrt((P1**2-P2**2)/(L*SG*Tavg*Zavg))
     elif D is None and L is not None and Q is not None and P1 is not None and P2 is not None:
         return secant(_to_solve_Oliphant, 0.5, args=(Q, SG, Tavg, L, P1, P2, Ts, Ps, Zavg, E))
     elif P1 is None and L is not None and Q is not None and D is not None and P2 is not None:
-        return sqrt(L*Ps**2*Q**2*SG*Tavg/(Ts**2*c1**2*(D**3*c2 + D**2.5)**2) + P2**2)
+        return sqrt(L*Ps**2*Q**2*SG*Tavg*Zavg/(E**2*Ts**2*c1**2*(D**3*c2 + D**2.5)**2) + P2**2)
     elif P2 is None and L is not None and Q is not None and D is not None and P1 is not None:
-        return sqrt(-L*Ps**2*Q**2*SG*Tavg/(Ts**2*c1**2*(D**3*c2 + D**2.5)**2) + P1**2)
+        return sqrt(-L*Ps**2*Q**2*SG*Tavg*Zavg/(E**2*Ts**2*c1**2*(D**3*c2 + D**2.5)**2) + P1**2)
     elif L is None and P2 is not None and Q is not None and D is not None and P1 is not None:
-        return Ts**2*c1**2*(P1**2 - P2**2)*(D**3*c2 + D**2.5)**2/(Ps**2*Q**2*SG*Tavg)
+        return E**2*Ts**2*c1**2*(P1**2 - P2**2)*(D**3*c2 + D**2.5)**2/(Ps**2*Q**2*SG*Tavg*Zavg)
     else:
         raise ValueError("This function solves for either flow, upstream \
 pressure, downstream pressure, diameter, or length; all other inputs \

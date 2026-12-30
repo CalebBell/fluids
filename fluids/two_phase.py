@@ -3141,10 +3141,10 @@ def Mandhane_Gregory_Aziz_regime(m: float, x: float, rhol: float, rhog: float, m
     regime : str
         One of 'elongated bubble', 'stratified', 'annular mist', 'slug',
         'dispersed bubble', or 'wave', [-]
+    v_ls : float
+        The superficial liquid velocity in the pipe (y axis coordinate), [ft/s]
     v_gs : float
         The superficial gas velocity in the pipe (x axis coordinate), [ft/s]
-    v_ls : float
-        The superficial liquid velocity in the pipe (x axis coordinate), [ft/s]
 
     Notes
     -----
@@ -3173,7 +3173,7 @@ def Mandhane_Gregory_Aziz_regime(m: float, x: float, rhol: float, rhog: float, m
     Vsl, Vsg = Vsl/0.3048, Vsg/0.3048
 #    X1 = (rhog/0.0808)**0.333 * (rhol*72.4/62.4/sigma)**0.25 * (mug/0.018)**0.2
 #    Y1 = (rhol*72.4/62.4/sigma)**0.25 * (mul/1.)**0.2
-    X1 = (rhog/1.294292)**0.333 * sqrt(sqrt(rhol*0.0724/(999.552*sigma))) * (mug*1.8E5)**0.2
+    X1 = (rhog/1.294292)**0.333 * sqrt(sqrt(rhol*0.0724/(999.552*sigma))) * (mug/1.8E-5)**0.2
     Y1 = sqrt(sqrt(rhol*0.0724/999.552/sigma)) * (mul*1E3)**0.2
 
     if Vsl < 14.0*Y1:

@@ -200,6 +200,11 @@ def test_v_terminal():
     v_t = v_terminal(D=70E-6, rhop=2600., rho=1000., mu=1E-3, Method="Rouse")
     assert_close(v_t, 0.003991779430745852)
 
+    # Rising bubble (rhop < rho) returns negative velocity
+    v_bubble = v_terminal(D=1e-3, rhop=1.2, rho=1000., mu=1e-3)
+    assert v_bubble < 0.0
+    assert_close(v_bubble, -0.11392359209303636)
+
 @pytest.mark.scipy
 def test_integrate_drag_sphere():
     ans = integrate_drag_sphere(D=0.001, rhop=2200., rho=1.2, mu=1.78E-5, t=0.5, V=30.0, distance=True)
@@ -229,6 +234,10 @@ def test_integrate_drag_sphere():
         ans = integrate_drag_sphere(D=0.000001, rhop=2200., rho=1.2, mu=1.78E-5, t=0.1, V=0, distance=True, Method=m)
         assert_close1d(ans, [6.729981897140177e-05, 6.729519788530099e-06], rtol=1e-11)
 
+    # Rising bubble converges to negative terminal velocity
+    v_b = integrate_drag_sphere(D=1e-3, rhop=1.2, rho=1000., mu=1e-3, t=0.5, V=0.0)
+    assert_close(v_b, -0.11392359209303635)
+
 def test_time_v_terminal_Stokes():
     t = time_v_terminal_Stokes(D=1e-7, rhop=2200., rho=1.2, mu=1.78E-5, V0=1.0)
     assert_close(t, 3.188003113787154e-06)
@@ -236,3 +245,7 @@ def test_time_v_terminal_Stokes():
     # Very slow - many iterations
     t = time_v_terminal_Stokes(D=1e-2, rhop=2200., rho=1.2, mu=1.78E-5, V0=1.0, tol=1e-30)
     assert_close(t, 24800.636391802)
+
+    # Rising bubble (negative terminal velocity)
+    t_b = time_v_terminal_Stokes(D=1e-3, rhop=1.2, rho=1000., mu=1e-3, V0=0.0)
+    assert_close(t_b, 0.0021508303463483496)

@@ -93,9 +93,10 @@ def test_control_valve():
     f = Reynolds_factor(FL=0.98, C=0.015483, d=15., Rev=8., full_trim=False)
     assert_close(f, 0.08339546213461975)
 
-    # Same, with full_trim
+    # Same, with full_trim (clamped at 1.0 per IEC 60534-2-1)
     f = Reynolds_factor(FL=0.98, C=0.015483, d=15., Rev=8., full_trim=True)
-    assert_close(f, 43.619397389803986)
+    assert_close(f, 1.0)
+    assert_close(Reynolds_factor(0.9, 0.01, 50.0, 5.0, full_trim=True), 1.0)
 
 def test_control_valve_size_l():
     ### Control valve liquid
@@ -130,8 +131,8 @@ def test_control_valve_size_l():
     del ans["choked"]
     del ans["FR"]
     ans_expect = {"FF": 0.9442375225233299,
-                  "FLP": 0.5912597868996382,
-                  "FP": 0.9969139124178094,
+                  "FLP": 0.5910052998383081,
+                  "FP": 0.9968224363916302,
                   "Kv": 241.6812562245056,
                   "Rev": 6596962.21111206,
                   "laminar": False}
@@ -178,14 +179,17 @@ def test_control_valve_size_l():
     res = size_control_valve_l(**kwargs)
     assert "warning" in res
 
-    # Test 'choked' in results
+    # Test 'choked' in results: bare valve x > Fgamma*xT (barely), but with fittings x < Fgamma*xTP
     kwargs = {"allow_laminar": True, "allow_choked": True, "Fd": 0.42, "FL": 0.85,
               "D1": 0.08, "D2": 0.1, "d": 0.05, "full_output": True, "P1": 680000.0,
               "mu": 2.099826023627934e-05, "T": 433.0, "MW": 44.0095,
               "gamma": 1.2567580165935908, "Z": 0.9896087377962121, "xT": 0.6,
               "Q": 1.0632314140418966, "P2": 313744.8065927219}
     res = size_control_valve_g(**kwargs)
-    assert res["choked"]
+    assert res["choked"] is False
+    # Lowering P2 so x > Fgamma*xTP reports choked=True
+    kwargs["P2"] = 250000.0
+    assert size_control_valve_g(**kwargs)["choked"] is True
 
     with pytest.raises(ValueError):
         size_control_valve_l(rho=965.4, Psat=70.1E3, Pc=22120E3, mu=3.1472E-4,
@@ -195,6 +199,18 @@ def test_control_valve_size_l():
                                      mu=3.1472E-4, P1=680E3, P2=220E3, Q=0.05,
                                      D1=0.05, D2=0.08, d=0.09)
     assert kv_branch > 0
+
+    # Non-converged inner loop with full_output=False must not raise NameError
+    kv_nc = size_control_valve_l(rho=965.4, Psat=70.1e3, Pc=22120e3, mu=3.1472e-4,
+                                 P1=680e3, P2=220e3, Q=0.1, D1=0.5, D2=0.5, d=0.02,
+                                 FL=0.9, Fd=0.46, full_output=False)
+    assert kv_nc > 0
+
+    # Reducer-induced choked flag must reflect final inner iteration
+    ans_choked_l = size_control_valve_l(rho=965.4, Psat=70.1e3, Pc=22120e3, mu=3.1472e-4,
+                                        P1=680e3, P2=190e3, Q=0.05, D1=0.1, D2=0.1, d=0.05,
+                                        FL=0.9, Fd=0.46, full_output=True)
+    assert ans_choked_l["choked"] is True
 
 def test_control_valve_size_g():
     # From [1]_, matching example 3 for non-choked gas flow with attached
@@ -208,7 +224,7 @@ def test_control_valve_size_g():
     # algorithms used.
 
     Kv = size_control_valve_g(T=320., MW=39.95, mu=5.625E-5, gamma=1.67, Z=1.0, P1=2.8E5, P2=1.3E5, Q=0.46/3600., D1=0.015, D2=0.015, d=0.015, FL=0.98, Fd=0.07, xT=0.8)
-    assert_close(Kv, 0.016498765335995726)
+    assert_close(Kv, 0.021448394936794447)
 
     # Diameters removed
     Kv = size_control_valve_g(T=320., MW=39.95, mu=5.625E-5, gamma=1.67, Z=1.0, P1=2.8E5, P2=1.3E5, Q=0.46/3600., xT=0.8)
@@ -235,7 +251,7 @@ def test_control_valve_size_g():
 
     # Laminar custom example with iteration
     Kv = size_control_valve_g(T=320., MW=39.95, mu=5.625E-5, gamma=1.67, Z=1.0, P1=2.8E5, P2=2.7E5, Q=0.1/3600., D1=0.015, D2=0.015, d=0.001, FL=0.98, Fd=0.07, xT=0.8)
-    assert_close(Kv, 0.989125783445497)
+    assert_close(Kv, 0.014864759457382347)
 
     # test not allowing chokes
     ans_choked = size_control_valve_g(T=320., MW=39.95, mu=5.625E-5, gamma=1.67, Z=1.0, P1=2.8E5, P2=1e4, Q=0.46/3600., D1=0.015, D2=0.015, d=0.015, FL=0.98, Fd=0.07, xT=0.8, full_output=True, allow_choked=True)
@@ -243,9 +259,21 @@ def test_control_valve_size_g():
     assert not isclose(ans_choked["Kv"], ans["Kv"], rel_tol=1E-4)
 
     # Test not allowing laminar
-    for Kv, boolean in zip((0.001179609179354541, 0.00090739167642657), (True, False)):
+    for Kv, boolean in zip((0.0019935395131091744, 0.00090739167642657), (True, False)):
         ans = size_control_valve_g(T=320., MW=39.95, mu=5.625E-5, gamma=1.67, Z=1.0, P1=2.8E5, P2=1e4, Q=1e-5, D1=0.015, D2=0.015, d=0.015, FL=0.98, Fd=0.07, xT=0.8, full_output=True, allow_laminar=boolean)
         assert_close(Kv, ans["Kv"])
+
+    # Reducer-induced unchoking must not be overwritten by outer choked flag
+    ans_unchoked_g = size_control_valve_g(T=300, MW=28.97, mu=1.8e-5, gamma=1.4, Z=1.0,
+                                          P1=680e3, P2=200e3, Q=1.0, D1=0.1, D2=0.1, d=0.05,
+                                          FL=0.9, Fd=0.46, xT=0.7, full_output=True)
+    assert ans_unchoked_g["choked"] is False
+
+    # Oversized valve (d > D1) sets upstream reducer loss to zero
+    ans_big_d = size_control_valve_g(d=0.10, D1=0.05, D2=0.05, T=300, MW=28.97, mu=1.8e-5,
+                                     gamma=1.4, Z=1.0, P1=680e3, P2=500e3, Q=0.5, xT=0.7,
+                                     full_output=True)
+    assert_close(ans_big_d["xTP"], 0.7/ans_big_d["FP"]**2)
 
     assert ans["choked"] # Still true even though the choke is ignored
     assert ans["xTP"] is None

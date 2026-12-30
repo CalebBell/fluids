@@ -684,3 +684,12 @@ def test_Mandhane_Gregory_Aziz_regime():
 
     regime = Mandhane_Gregory_Aziz_regime(m=.005, x=0.95, rhol=915.12, rhog=2.67, mul=180E-6, mug=14E-6, sigma=0.065, D=0.01)[0]
     assert regime == "wave"
+
+    # At standard air-water reference properties (mug=1.8e-5 Pa*s), X1=Y1=1.0.
+    # At Vsl=0.5 ft/s, Y1345=4.97 ft/s; Vsg=5.5 ft/s is 'slug' (old mug*1.8e5 gave X1=1.265 -> 'elongated bubble').
+    r_ref = Mandhane_Gregory_Aziz_regime(
+        m=0.30336294, x=0.01404356, rhol=999.552, rhog=1.294292,
+        mul=1e-3, mug=1.8e-5, sigma=0.0724, D=0.05,
+    )
+    assert r_ref[0] == "slug"
+    assert_close1d(r_ref[1:], (0.5, 5.5), rtol=1e-6)
