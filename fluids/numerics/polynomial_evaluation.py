@@ -515,21 +515,21 @@ def power_sum(x, coeffs, powers, offset=0.0, scale=1.0):
 
 def power_sum_and_der(x, coeffs, powers, offset=0.0, scale=1.0):
     u = offset + scale*x
-    u_inv = 1.0/u
     f = 0.0
     df = 0.0
     for i in range(len(coeffs)):
         p = powers[i]
         t = coeffs[i]*(u**p)
         f += t
-        df += t*p*u_inv
+        # p*u**-1 is undefined at u == 0, and the p == 0 term contributes
+        # nothing to the derivative, so multiply out the exponent instead
+        if p != 0.0:
+            df += coeffs[i]*p*(u**(p - 1.0))
     return f, df*scale
 
 
 def power_sum_and_der2(x, coeffs, powers, offset=0.0, scale=1.0):
     u = offset + scale*x
-    u_inv = 1.0/u
-    u_inv2 = u_inv*u_inv
     f = 0.0
     df = 0.0
     d2f = 0.0
@@ -537,8 +537,12 @@ def power_sum_and_der2(x, coeffs, powers, offset=0.0, scale=1.0):
         p = powers[i]
         t = coeffs[i]*(u**p)
         f += t
-        df += t*p*u_inv
-        d2f += t*p*(p - 1.0)*u_inv2
+        # Only the powers p >= 1 and p >= 2 reach the first and second
+        # derivatives at u == 0; multiplying out the exponents keeps u == 0 finite
+        if p != 0.0:
+            df += coeffs[i]*p*(u**(p - 1.0))
+        if p != 0.0 and p != 1.0:
+            d2f += coeffs[i]*p*(p - 1.0)*(u**(p - 2.0))
     return f, df*scale, d2f*scale*scale
 
 
@@ -553,9 +557,6 @@ def power_sum_and_der3(x, coeffs, powers, offset=0.0, scale=1.0):
     d3 = simplify(diff(f, x, 3))
     """
     u = offset + scale*x
-    u_inv = 1.0/u
-    u_inv2 = u_inv*u_inv
-    u_inv3 = u_inv2*u_inv
     f = 0.0
     df = 0.0
     d2f = 0.0
@@ -564,9 +565,14 @@ def power_sum_and_der3(x, coeffs, powers, offset=0.0, scale=1.0):
         p = powers[i]
         t = coeffs[i]*(u**p)
         f += t
-        df += t*p*u_inv
-        d2f += t*p*(p - 1.0)*u_inv2
-        d3f += t*p*(p - 1.0)*(p - 2.0)*u_inv3
+        # Only the powers p >= 1, p >= 2 and p >= 3 reach the first, second and
+        # third derivatives at u == 0; multiplying out the exponents keeps it finite
+        if p != 0.0:
+            df += coeffs[i]*p*(u**(p - 1.0))
+        if p != 0.0 and p != 1.0:
+            d2f += coeffs[i]*p*(p - 1.0)*(u**(p - 2.0))
+        if p != 0.0 and p != 1.0 and p != 2.0:
+            d3f += coeffs[i]*p*(p - 1.0)*(p - 2.0)*(u**(p - 3.0))
     scale2 = scale*scale
     return f, df*scale, d2f*scale2, d3f*scale2*scale
 

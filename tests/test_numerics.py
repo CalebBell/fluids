@@ -2920,3 +2920,54 @@ def test_power_sum():
 
 
 
+
+def test_power_sum_at_zero_shifted_variable():
+    from fluids.numerics import (
+        power_sum,
+        power_sum_and_der,
+        power_sum_and_der2,
+        power_sum_and_der3,
+    )
+
+    # 2 + 3*u + 4*u**2 + 5*u**3 and its derivatives, evaluated where u == 0
+    coeffs = [2.0, 3.0, 4.0, 5.0]
+    powers = [0.0, 1.0, 2.0, 3.0]
+
+    f, df = power_sum_and_der(0.0, coeffs, powers)
+    assert_close(f, 2.0, rtol=1e-15)
+    assert_close(df, 3.0, rtol=1e-15)
+
+    f, df, d2f = power_sum_and_der2(0.0, coeffs, powers)
+    assert_close(f, 2.0, rtol=1e-15)
+    assert_close(df, 3.0, rtol=1e-15)
+    assert_close(d2f, 8.0, rtol=1e-15)
+
+    f, df, d2f, d3f = power_sum_and_der3(0.0, coeffs, powers)
+    assert_close(f, 2.0, rtol=1e-15)
+    assert_close(df, 3.0, rtol=1e-15)
+    assert_close(d2f, 8.0, rtol=1e-15)
+    assert_close(d3f, 30.0, rtol=1e-15)
+
+    assert_close(power_sum(0.0, coeffs, powers), 2.0, rtol=1e-15)
+
+    # The same polynomial in offset + scale*x form, with u == 0 at x == -0.5;
+    # the chain rule then multiplies the derivatives by 2, 4 and 8
+    offset, scale, x = 1.0, 2.0, -0.5
+    assert_close(power_sum(x, coeffs, powers, offset, scale), 2.0, rtol=1e-15)
+    f, df = power_sum_and_der(x, coeffs, powers, offset, scale)
+    assert_close(df, 6.0, rtol=1e-15)
+    f, df, d2f = power_sum_and_der2(x, coeffs, powers, offset, scale)
+    assert_close(d2f, 32.0, rtol=1e-15)
+    f, df, d2f, d3f = power_sum_and_der3(x, coeffs, powers, offset, scale)
+    assert_close(d3f, 240.0, rtol=1e-15)
+
+    # Terms whose derivatives genuinely diverge at u == 0 must keep failing the
+    # same way as power_sum itself instead of returning a silently wrong value
+    with pytest.raises(ZeroDivisionError):
+        power_sum(0.0, [1.0], [-1.0])
+    with pytest.raises(ZeroDivisionError):
+        power_sum_and_der(0.0, [1.0], [-1.0])
+    with pytest.raises(ZeroDivisionError):
+        power_sum_and_der2(0.0, [1.0], [0.5])
+    with pytest.raises(ZeroDivisionError):
+        power_sum_and_der3(0.0, [1.0], [1.5])
