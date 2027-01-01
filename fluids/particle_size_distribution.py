@@ -912,6 +912,10 @@ def pdf_Gates_Gaudin_Schuhman_basis_integral(d: float, d_characteristic: float, 
     >>> pdf_Gates_Gaudin_Schuhman_basis_integral(d=2E-4, d_characteristic=1E-3, m=2.3, n=-3)
     -10136984887.543015
     """
+    if d > d_characteristic:
+        # The pdf is zero above the characteristic (maximum) diameter,
+        # so the integral stops accumulating there.
+        d = d_characteristic
     return m/(m+n)*d**n*(d/d_characteristic)**m
 
 
@@ -1850,11 +1854,7 @@ class ParticleSizeDistribution(ParticleSizeDistributionContinuous):
 
         if cdf:
             # Convert a cdf to fraction set
-            if len(fractions)+1 == len(ds):
-                fractions = [fractions[0]] + diff(fractions)
-            else:
-                fractions_diff = diff(fractions)
-                fractions = [0.0] + fractions_diff
+            fractions = [fractions[0]] + diff(fractions)
         elif sum(fractions) != 1.0:
             # Normalize flow inputs
             tot_inv = 1.0/sum(fractions)

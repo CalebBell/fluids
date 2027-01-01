@@ -35,6 +35,7 @@ from fluids.particle_size_distribution import (
     ISO_3310_1_sieves,
     ParticleSizeDistribution,
     PSDCustom,
+    PSDGatesGaudinSchuhman,
     PSDInterpolated,
     PSDLognormal,
     Sieve,
@@ -853,3 +854,32 @@ def test_PSD_numpy_input():
     assert type((psd.dn(.9) - psd.dn(0.1))/psd.dn(0.5)) is float
     assert type(psd.dn(0.75)/psd.dn(0.25)) is float
     assert type(psd.dn(0.9)/psd.dn(0.1)) is float
+
+
+def test_ParticleSizeDistribution_cdf_first_class():
+    # Regression test: cdf=True with len(ds) == len(fractions) dropped the
+    # first class, losing half the material in this example.
+    psd = ParticleSizeDistribution(ds=[1e-6, 2e-6], fractions=[0.5, 1.0], cdf=True)
+    assert_close1d(psd.fractions, [0.5, 0.5])
+    assert_close(psd.mean_size(4, 3), 1.5e-6)
+    # The same distribution specified by fractions, and with a leading
+    # zero cdf value at an extra diameter, must agree.
+    psd2 = ParticleSizeDistribution(ds=[1e-6, 2e-6], fractions=[0.5, 0.5])
+    psd3 = ParticleSizeDistribution(ds=[0.5e-6, 1e-6, 2e-6],
+                                    fractions=[0.0, 0.5, 1.0], cdf=True)
+    assert_close(psd2.mean_size(4, 3), psd.mean_size(4, 3))
+    assert_close(psd3.mean_size(4, 3), psd.mean_size(4, 3))
+
+
+def test_PSDGatesGaudinSchuhman_cdf_above_maximum():
+    # Regression test: in another basis (n != order) the cdf exceeded 1
+    # above the characteristic (maximum) diameter.
+    psd = PSDGatesGaudinSchuhman(d_characteristic=1e-4, m=1.0, order=0)
+    assert_close(psd.cdf(1.25e-4), 1.0)
+    assert_close(psd.cdf(1.25e-4, n=3), 1.0)
+    assert_close(psd.cdf(1e-4, n=3), 1.0)
+    # The basis integral itself stops accumulating above d_characteristic.
+    assert_close(
+        pdf_Gates_Gaudin_Schuhman_basis_integral(d=2e-3, d_characteristic=1e-3, m=2.3, n=5),
+        pdf_Gates_Gaudin_Schuhman_basis_integral(d=1e-3, d_characteristic=1e-3, m=2.3, n=5),
+    )

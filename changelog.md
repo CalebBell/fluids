@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `ParticleSizeDistribution(cdf=True)` no longer drops the first size class
+  when the number of diameters equals the number of cumulative fractions.
+- `PSDGatesGaudinSchuhman.cdf` in a different basis no longer exceeds 1
+  above the characteristic diameter; the Gates-Gaudin-Schuhman basis
+  integral stops accumulating there, where the pdf is zero.
+
 ### Added
 
 - CI: Added Python 3.15 and 3.15t (free-threaded) to the test matrix.
