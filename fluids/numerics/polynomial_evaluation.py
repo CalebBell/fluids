@@ -515,6 +515,18 @@ def power_sum(x, coeffs, powers, offset=0.0, scale=1.0):
 
 def power_sum_and_der(x, coeffs, powers, offset=0.0, scale=1.0):
     u = offset + scale*x
+    if u == 0.0:
+        f = df = 0.0
+        for i in range(len(coeffs)):
+            if coeffs[i] == 0.0:
+                continue
+            if powers[i] == 0.0:
+                f += coeffs[i]
+            elif powers[i] == 1.0:
+                df += coeffs[i]
+            elif powers[i] < 0.0 or (powers[i] < 1.0 and scale != 0.0):
+                raise ZeroDivisionError
+        return f, df*scale
     u_inv = 1.0/u
     f = 0.0
     df = 0.0
@@ -528,6 +540,20 @@ def power_sum_and_der(x, coeffs, powers, offset=0.0, scale=1.0):
 
 def power_sum_and_der2(x, coeffs, powers, offset=0.0, scale=1.0):
     u = offset + scale*x
+    if u == 0.0:
+        f = df = d2f = 0.0
+        for i in range(len(coeffs)):
+            if coeffs[i] == 0.0:
+                continue
+            if powers[i] == 0.0:
+                f += coeffs[i]
+            elif powers[i] == 1.0:
+                df += coeffs[i]
+            elif powers[i] == 2.0:
+                d2f += coeffs[i]
+            elif powers[i] < 0.0 or (powers[i] < 2.0 and scale != 0.0):
+                raise ZeroDivisionError
+        return f, df*scale, 2.0*d2f*scale*scale
     u_inv = 1.0/u
     u_inv2 = u_inv*u_inv
     f = 0.0
@@ -553,6 +579,23 @@ def power_sum_and_der3(x, coeffs, powers, offset=0.0, scale=1.0):
     d3 = simplify(diff(f, x, 3))
     """
     u = offset + scale*x
+    if u == 0.0:
+        f = df = d2f = d3f = 0.0
+        for i in range(len(coeffs)):
+            if coeffs[i] == 0.0:
+                continue
+            if powers[i] == 0.0:
+                f += coeffs[i]
+            elif powers[i] == 1.0:
+                df += coeffs[i]
+            elif powers[i] == 2.0:
+                d2f += coeffs[i]
+            elif powers[i] == 3.0:
+                d3f += coeffs[i]
+            elif powers[i] < 0.0 or (powers[i] < 3.0 and scale != 0.0):
+                raise ZeroDivisionError
+        scale2 = scale*scale
+        return f, df*scale, 2.0*d2f*scale2, 6.0*d3f*scale2*scale
     u_inv = 1.0/u
     u_inv2 = u_inv*u_inv
     u_inv3 = u_inv2*u_inv

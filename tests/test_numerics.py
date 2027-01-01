@@ -2918,5 +2918,31 @@ def test_power_sum():
     assert_close(val_int_over_x, val_quad_over_x, rtol=1e-12)
 
 
+def test_power_sum_derivatives_at_zero():
+    from fluids.numerics import power_sum_and_der, power_sum_and_der2, power_sum_and_der3
 
+    # from sympy import diff, symbols
+    # x = symbols("x")
+    # u = 6 - 3*x
+    # f = 2 + 5*u - 4*u**2 + 7*u**3 + u**4 + 3*u**2
+    # print([diff(f, x, n).subs(x, 2) for n in range(4)])
+    coeffs = [2., 5., -4., 7., 1., 3.]
+    powers = [0., 1., 2., 3., 4., 2.]
+    assert power_sum_and_der(2., coeffs, powers, 6., -3.) == (2., -15.)
+    assert power_sum_and_der2(2., coeffs, powers, 6., -3.) == (2., -15., -18.)
+    assert power_sum_and_der3(2., coeffs, powers, 6., -3.) == (2., -15., -18., -1134.)
 
+    # from sympy import Rational, diff, limit, symbols
+    # x = symbols("x", positive=True)
+    # for n in (1, 2, 3):
+    #     for p in (n + Rational(1, 2), n - Rational(1, 2), -1):
+    #         print([limit(diff(x**p, x, j), x, 0, dir="+") for j in range(n + 1)])
+    for n, func in enumerate((power_sum_and_der, power_sum_and_der2, power_sum_and_der3), 1):
+        zeros = (0.0,)*(n + 1)
+        assert func(0., [1.], [n + 0.5]) == zeros
+        assert func(0., [0.], [0.5]) == zeros
+        assert func(0., [1.], [0.5], scale=0.) == zeros
+        with pytest.raises(ZeroDivisionError):
+            func(0., [1.], [n - 0.5])
+        with pytest.raises(ZeroDivisionError):
+            func(0., [1.], [-1.])
