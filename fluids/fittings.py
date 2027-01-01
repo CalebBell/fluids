@@ -5145,13 +5145,10 @@ def K_branch_diverging_Crane(D_run: float, D_branch: float, Q_run: float, Q_bran
     Q_comb = Q_run + Q_branch
     Q_ratio = Q_branch/Q_comb
 
-    if angle < 60 or beta <= 2/3.:
-        H, J = 1., 2.
-    else:
-        H, J = 0.3, 0
     if angle < 75:
         # 75 degree transition chosen instead of 60, splitting the difference
         # between behavior at 60 and 90
+        H, J = 1., 2.
         if beta2 <= 0.35:
             if Q_ratio <= 0.4:
                 G = 1.1 - 0.7*Q_ratio
@@ -5163,10 +5160,15 @@ def K_branch_diverging_Crane(D_run: float, D_branch: float, Q_run: float, Q_bran
             else:
                 G = 0.6
     else:
-        if beta2 <= 2/3.:
-            G = 1
+        if beta <= 2.0/3.0:
+            # Table 2-3 explicitly uses beta (not beta^2) for H and J
+            H, J = 1.0, 2.0
         else:
-            G = 1 + 0.3*Q_ratio*Q_ratio
+            H, J = 0.3, 0.0
+        if beta2 <= 2.0/3.:
+            G = 1.0
+        else:
+            G = 1.0 + 0.3*Q_ratio*Q_ratio
     angle_rad = radians(angle)
     K_branch = G*(1 + H*(Q_ratio/beta2)**2 - J*(Q_ratio/beta2)*cos(angle_rad))
     return K_branch
