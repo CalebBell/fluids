@@ -99,7 +99,7 @@ install fluids in your environment from `conda-forge <https://conda-forge.org/>`
 
 To get the git version, run:
 
-    $ git clone git://github.com/CalebBell/fluids.git
+    $ git clone https://github.com/CalebBell/fluids.git
 
 Latest source code
 ------------------
