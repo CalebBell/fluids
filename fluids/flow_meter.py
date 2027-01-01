@@ -1401,10 +1401,9 @@ def nozzle_expansibility(D: float, Do: float, P1: float, P2: float, k: float, be
 
 
     .. math::
-        \epsilon = \sqrt{\frac{- D^{4} P_{1} P_{2}^{2} \log{\left(\frac{P_{2}}
-        {P_{1}} \right)} + Do^{4} P_{1} P_{2}^{2} \log{\left(\frac{P_{2}}{P_{1}}
-        \right)}}{D^{4} P_{1}^{3} - D^{4} P_{1}^{2} P_{2} - Do^{4} P_{1}
-        P_{2}^{2} + Do^{4} P_{2}^{3}}}
+        \epsilon = \sqrt{\frac{P_{1} P_{2}^{2} \left(\beta^{4} - 1\right)
+        \log{\left(\frac{P_{2}}{P_{1}} \right)}}{P_{1}^{3} - P_{1}^{2} P_{2}
+        - P_{1} P_{2}^{2} \beta^{4} + P_{2}^{3} \beta^{4}}}
 
     Note also there is a small amount of floating-point error around the range
     of `k` ~1+1e-5 to ~1-1e-5, starting with 1e-7 and increasing to the point
@@ -1432,8 +1431,7 @@ def nozzle_expansibility(D: float, Do: float, P1: float, P2: float, k: float, be
     if k == 1.0:
         """Avoid a zero division error:
         from sympy import *
-        D, Do, P1, P2, k = symbols('D, Do, P1, P2, k')
-        beta = Do/D
+        beta, P1, P2, k = symbols('beta, P1, P2, k')
         tau = P2/P1
         term1 = k*tau**(2/k )/(k - 1)
         term2 = (1 - beta**4)/(1 - beta**4*tau**(2/k))
@@ -1441,8 +1439,7 @@ def nozzle_expansibility(D: float, Do: float, P1: float, P2: float, k: float, be
         val= sqrt(term1*term2*term3)
         print(simplify(limit((term1*term2*term3), k, 1)))
         """
-        limit_val = (P1*P2**2*(-D**4 + Do**4)*log(P2/P1)/(D**4*P1**3
-                    - D**4*P1**2*P2 - Do**4*P1*P2**2 + Do**4*P2**3))
+        limit_val = P1*P2**2*(beta**4 - 1)*log(P2/P1)/(P1**3 - P1**2*P2 - P1*P2**2*beta**4 + P2**3*beta**4)
         return sqrt(limit_val)
 
     term1 = k*tau**(2.0/k)/(k - 1.0)
