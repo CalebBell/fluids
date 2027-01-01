@@ -32,6 +32,10 @@ __all__ = [
     "exp_horner_backwards_ln_tau",
     "exp_horner_backwards_ln_tau_and_der",
     "exp_horner_backwards_ln_tau_and_der2",
+    "exp_horner_ln_T",
+    "exp_horner_ln_T_and_der",
+    "exp_horner_ln_T_and_der2",
+    "exp_horner_ln_T_and_der3",
     "exp_horner_stable",
     "exp_horner_stable_and_der",
     "exp_horner_stable_and_der2",
@@ -61,6 +65,12 @@ __all__ = [
     "horner_stable_ln_tau_and_der2",
     "horner_stable_ln_tau_and_der3",
     "horner_stable_log",
+    "power_sum",
+    "power_sum_and_der",
+    "power_sum_and_der2",
+    "power_sum_and_der3",
+    "power_sum_integral",
+    "power_sum_integral_over_x",
 ]
 
 
@@ -449,3 +459,199 @@ def horner_log(coeffs, log_coeff, x):
 def horner_stable_log(x, coeffs, offset, scale, log_coeff):
     tot = horner_stable(x, coeffs, offset, scale)
     return tot + log_coeff*log(x)
+
+
+def exp_horner_ln_T(T, Tref, coeffs):
+    u = log(T/Tref)
+    return trunc_exp(horner(coeffs, u))
+
+
+def exp_horner_ln_T_and_der(T, Tref, coeffs):
+    u = log(T/Tref)
+    p, dp = horner_and_der(coeffs, u)
+    val = trunc_exp(p)
+    return val, val*dp/T
+
+
+def exp_horner_ln_T_and_der2(T, Tref, coeffs):
+    u = log(T/Tref)
+    p, dp, d2p = horner_and_der2(coeffs, u)
+    val = trunc_exp(p)
+    T_inv = 1.0/T
+    der = val*dp*T_inv
+    der2 = val*(dp*dp - dp + d2p)*T_inv*T_inv
+    return val, der, der2
+
+
+def exp_horner_ln_T_and_der3(T, Tref, coeffs):
+    """
+    from sympy import *
+    T, Tref = symbols('T, Tref')
+    P = Function('P')
+    f = exp(P(log(T/Tref)))
+    d1 = simplify(diff(f, T))
+    d2 = simplify(diff(f, T, 2))
+    d3 = simplify(diff(f, T, 3))
+    """
+    u = log(T/Tref)
+    p, dp, d2p, d3p = horner_and_der3(coeffs, u)
+    val = trunc_exp(p)
+    T_inv = 1.0/T
+    T_inv2 = T_inv*T_inv
+    dp2 = dp*dp
+    der = val*dp*T_inv
+    der2 = val*(dp2 - dp + d2p)*T_inv2
+    der3 = val*(dp2*dp - 3.0*dp2 + 3.0*dp*d2p + 2.0*dp - 3.0*d2p + d3p)*T_inv2*T_inv
+    return val, der, der2, der3
+
+
+def power_sum(x, coeffs, powers, offset=0.0, scale=1.0):
+    u = offset + scale*x
+    tot = 0.0
+    for i in range(len(coeffs)):
+        tot += coeffs[i]*(u**powers[i])
+    return tot
+
+
+def power_sum_and_der(x, coeffs, powers, offset=0.0, scale=1.0):
+    u = offset + scale*x
+    if u == 0.0:
+        f = df = 0.0
+        for i in range(len(coeffs)):
+            if coeffs[i] == 0.0:
+                continue
+            if powers[i] == 0.0:
+                f += coeffs[i]
+            elif powers[i] == 1.0:
+                df += coeffs[i]
+            elif powers[i] < 0.0 or (powers[i] < 1.0 and scale != 0.0):
+                raise ZeroDivisionError
+        return f, df*scale
+    u_inv = 1.0/u
+    f = 0.0
+    df = 0.0
+    for i in range(len(coeffs)):
+        p = powers[i]
+        t = coeffs[i]*(u**p)
+        f += t
+        df += t*p*u_inv
+    return f, df*scale
+
+
+def power_sum_and_der2(x, coeffs, powers, offset=0.0, scale=1.0):
+    u = offset + scale*x
+    if u == 0.0:
+        f = df = d2f = 0.0
+        for i in range(len(coeffs)):
+            if coeffs[i] == 0.0:
+                continue
+            if powers[i] == 0.0:
+                f += coeffs[i]
+            elif powers[i] == 1.0:
+                df += coeffs[i]
+            elif powers[i] == 2.0:
+                d2f += coeffs[i]
+            elif powers[i] < 0.0 or (powers[i] < 2.0 and scale != 0.0):
+                raise ZeroDivisionError
+        return f, df*scale, 2.0*d2f*scale*scale
+    u_inv = 1.0/u
+    u_inv2 = u_inv*u_inv
+    f = 0.0
+    df = 0.0
+    d2f = 0.0
+    for i in range(len(coeffs)):
+        p = powers[i]
+        t = coeffs[i]*(u**p)
+        f += t
+        df += t*p*u_inv
+        d2f += t*p*(p - 1.0)*u_inv2
+    return f, df*scale, d2f*scale*scale
+
+
+def power_sum_and_der3(x, coeffs, powers, offset=0.0, scale=1.0):
+    """
+    from sympy import *
+    x, c, p, offset, scale = symbols('x, c, p, offset, scale')
+    u = offset + scale*x
+    f = c*u**p
+    d1 = simplify(diff(f, x))
+    d2 = simplify(diff(f, x, 2))
+    d3 = simplify(diff(f, x, 3))
+    """
+    u = offset + scale*x
+    if u == 0.0:
+        f = df = d2f = d3f = 0.0
+        for i in range(len(coeffs)):
+            if coeffs[i] == 0.0:
+                continue
+            if powers[i] == 0.0:
+                f += coeffs[i]
+            elif powers[i] == 1.0:
+                df += coeffs[i]
+            elif powers[i] == 2.0:
+                d2f += coeffs[i]
+            elif powers[i] == 3.0:
+                d3f += coeffs[i]
+            elif powers[i] < 0.0 or (powers[i] < 3.0 and scale != 0.0):
+                raise ZeroDivisionError
+        scale2 = scale*scale
+        return f, df*scale, 2.0*d2f*scale2, 6.0*d3f*scale2*scale
+    u_inv = 1.0/u
+    u_inv2 = u_inv*u_inv
+    u_inv3 = u_inv2*u_inv
+    f = 0.0
+    df = 0.0
+    d2f = 0.0
+    d3f = 0.0
+    for i in range(len(coeffs)):
+        p = powers[i]
+        t = coeffs[i]*(u**p)
+        f += t
+        df += t*p*u_inv
+        d2f += t*p*(p - 1.0)*u_inv2
+        d3f += t*p*(p - 1.0)*(p - 2.0)*u_inv3
+    scale2 = scale*scale
+    return f, df*scale, d2f*scale2, d3f*scale2*scale
+
+
+def power_sum_integral(x1, x2, coeffs, powers, offset=0.0, scale=1.0):
+    """
+    from sympy import *
+    x, c, p, offset, scale = symbols('x, c, p, offset, scale')
+    u = offset + scale*x
+    integrate(c*u**p, x)
+    integrate(c/u, x)
+    """
+    u1 = offset + scale*x1
+    u2 = offset + scale*x2
+    tot = 0.0
+    for i in range(len(coeffs)):
+        c = coeffs[i]
+        p = powers[i]
+        if p == -1.0:
+            tot += c*log(u2/u1)
+        else:
+            p1 = p + 1.0
+            tot += c*(u2**p1 - u1**p1)/p1
+    return tot/scale
+
+
+def power_sum_integral_over_x(x1, x2, coeffs, powers, scale=1.0):
+    """
+    from sympy import *
+    x, c, p, scale = symbols('x, c, p, scale')
+    u = scale*x
+    integrate(c*u**p/x, x)
+    integrate(c/x, x)
+    """
+    u1 = scale*x1
+    u2 = scale*x2
+    tot = 0.0
+    for i in range(len(coeffs)):
+        c = coeffs[i]
+        p = powers[i]
+        if p == 0.0:
+            tot += c*log(x2/x1)
+        else:
+            tot += c*(u2**p - u1**p)/p
+    return tot

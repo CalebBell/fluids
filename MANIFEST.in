@@ -1,5 +1,6 @@
 include LICENSE.txt AUTHORS README.rst pytest.ini
 recursive-include tests *
+recursive-include references Shen_1981_Fig*.csv
 recursive-include docs *
 recursive-include _custom_build *.py
 global-exclude __pycache__

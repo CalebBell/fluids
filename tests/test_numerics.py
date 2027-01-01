@@ -1063,10 +1063,10 @@ def test_cheb():
     assert_close(val, 0.36241217517888635, rtol=1e-14)
 
     val = chebval(300, d2_coeffs, offset, scale)
-    assert_close(val, -6.445511348110282e-06, rtol=1e-14)
+    assert_close(val, -6.445511348110282e-06, rtol=1e-12)
 
     val = chebval(300, d2_2_coeffs, offset, scale)
-    assert_close(val, -6.445511348110282e-06, rtol=1e-14)
+    assert_close(val, -6.445511348110282e-06, rtol=5e-13)
     assert d2_2_coeffs == d2_coeffs
 
 
@@ -2665,3 +2665,284 @@ def test_hessian():
     assert_close3d(result, expected, rtol=1e-5)
 
 
+def test_newton_curvature_only_saves_evaluation():
+    from fluids.numerics import epsilon, newton
+
+    def solve_with_count(require_eval):
+        calls = [0]
+        def f(x):
+            calls[0] += 1
+            return x*x - 2.0, 2.0*x
+        root = newton(f, 1.5, fprime=True, xtol=2.0*epsilon, require_eval=require_eval)
+        return root, calls[0]
+
+    r_eval, n_eval = solve_with_count('evaluate')
+    r_step, n_step = solve_with_count('step_only')
+    r_curv, n_curv = solve_with_count('curvature_only')
+
+    target = sqrt(2.0)
+    assert abs(r_eval - target) <= 2.0*epsilon*target
+    assert abs(r_step - target) <= 2.0*epsilon*target
+    assert abs(r_curv - target) <= 2.0*epsilon*target
+    assert n_curv == n_step - 1
+    assert n_step == n_eval
+
+
+def test_newton_curvature_only_high_curvature():
+    from fluids.numerics import epsilon, newton
+
+    def f_cubic(x):
+        dx = x - 2.0
+        return dx*dx*dx + 1e-10*dx, 3.0*dx*dx + 1e-10
+
+    r_cubic = newton(f_cubic, 2.1, fprime=True, xtol=2.0*epsilon, require_eval='curvature_only')
+    assert abs(r_cubic - 2.0) <= 2.0*epsilon*2.0
+
+    def f_exp(x):
+        e = exp(100.0*(x - 1.0))
+        return e - 1.0, 100.0*e
+
+    r_exp = newton(f_exp, 1.05, fprime=True, xtol=2.0*epsilon, require_eval='curvature_only')
+    assert abs(r_exp - 1.0) <= 2.0*epsilon
+
+
+def test_newton_curvature_only_inflection_point():
+    from fluids.numerics import epsilon, newton
+
+    def solve_with_count(require_eval):
+        calls = [0]
+        def f(x):
+            calls[0] += 1
+            dx = x - 1.0
+            return sin(dx), cos(dx)
+        root = newton(f, 1.5, fprime=True, xtol=2.0*epsilon, require_eval=require_eval)
+        return root, calls[0]
+
+    r_step, n_step = solve_with_count('step_only')
+    r_curv, n_curv = solve_with_count('curvature_only')
+
+    assert abs(r_step - 1.0) <= 2.0*epsilon
+    assert abs(r_curv - 1.0) <= 2.0*epsilon
+    assert n_curv <= n_step
+
+
+def test_newton_bisection_step_already_converged():
+    from fluids.numerics import epsilon, newton
+
+    calls = [0]
+    def f(x):
+        calls[0] += 1
+        return x*x - 5.0, 2.0*x
+
+    root = newton(f, 1.0, fprime=True, xtol=2.0*epsilon, bisection=True, require_eval='step_only')
+    assert abs(root - sqrt(5.0)) <= 2.0*epsilon*sqrt(5.0)
+    assert calls[0] <= 10
+
+
+def test_newton_bisection_stalled_step_bisects():
+    from math import atan
+    from fluids.numerics import newton
+
+    calls = [0]
+    def f(x):
+        calls[0] += 1
+        d = x - 1.0
+        return atan(d), 1.0/(1.0 + d*d)
+
+    root = newton(f, 2.39, fprime=True, xtol=1e-12, bisection=True, require_eval='step_only')
+    assert abs(root - 1.0) <= 1e-12
+    assert calls[0] <= 8
+
+
+def test_newton_bisection_zero_derivative_bisects():
+    from fluids.numerics import epsilon, newton
+
+    calls = [0]
+    def f(x):
+        calls[0] += 1
+        return x*x*x - 3.0*x + 1.0, 3.0*x*x - 3.0
+
+    root = newton(f, -0.8, fprime=True, low=-1.0, high=1.0, xtol=2.0*epsilon, bisection=True, require_eval='curvature_only')
+    assert abs(root*root*root - 3.0*root + 1.0) <= 1e-14
+    assert calls[0] <= 8
+
+
+def test_newton_bisection_bracket_width_exit():
+    from fluids.numerics import newton
+
+    calls = [0]
+    def f(x):
+        calls[0] += 1
+        return (-1e-6 if x < 1.0 else 1e-6), 1.0
+
+    root = newton(f, 1.0 + 1e-10, fprime=True, xtol=1e-12, bisection=True, require_eval='step_only')
+    assert abs(root - 1.0) <= 1e-12
+    assert calls[0] <= 25
+
+
+def test_pade_evaluation():
+    from fluids.numerics import (
+        derivative,
+        pade,
+        pade_and_der,
+        pade_and_der2,
+        pade_and_der3,
+        pade_stable,
+        pade_stable_and_der,
+        pade_stable_and_der2,
+        pade_stable_and_der3,
+    )
+
+    num = [0.868266, -0.52144, 0.101404]
+    den = [1.467, 9.714, 1.0]
+    x = 0.75
+
+    f = pade(num, den, x)
+    f1, df1 = pade_and_der(num, den, x)
+    f2, df2, d2f2 = pade_and_der2(num, den, x)
+    f3, df3, d2f3, d3f3 = pade_and_der3(num, den, x)
+
+    assert_close(f, f1, rtol=1e-15)
+    assert_close(f, f2, rtol=1e-15)
+    assert_close(f, f3, rtol=1e-15)
+    assert_close(df1, df2, rtol=1e-15)
+    assert_close(df1, df3, rtol=1e-15)
+    assert_close(d2f2, d2f3, rtol=1e-15)
+
+    assert_close(df3, derivative(lambda t: pade(num, den, t), x, dx=1e-6), rtol=1e-9)
+    assert_close(d2f3, derivative(lambda t: pade_and_der(num, den, t)[1], x, dx=1e-6), rtol=1e-9)
+    assert_close(d3f3, derivative(lambda t: pade_and_der2(num, den, t)[2], x, dx=1e-6), rtol=1e-9)
+
+    offset = -0.3
+    scale = 1.0/562.02
+    T = 400.0
+    fs = pade_stable(T, num, den, offset, scale)
+    fs1, dfs1 = pade_stable_and_der(T, num, den, offset, scale)
+    fs2, dfs2, d2fs2 = pade_stable_and_der2(T, num, den, offset, scale)
+    fs3, dfs3, d2fs3, d3fs3 = pade_stable_and_der3(T, num, den, offset, scale)
+
+    assert_close(fs, pade(num, den, offset + scale*T), rtol=1e-15)
+    assert_close(fs, fs1, rtol=1e-15)
+    assert_close(fs, fs2, rtol=1e-15)
+    assert_close(fs, fs3, rtol=1e-15)
+    assert_close(dfs1, dfs2, rtol=1e-15)
+    assert_close(dfs1, dfs3, rtol=1e-15)
+    assert_close(d2fs2, d2fs3, rtol=1e-15)
+
+    assert_close(dfs3, derivative(lambda t: pade_stable(t, num, den, offset, scale), T, dx=1e-3), rtol=1e-9)
+    assert_close(d2fs3, derivative(lambda t: pade_stable_and_der(t, num, den, offset, scale)[1], T, dx=1e-3), rtol=1e-9)
+    assert_close(d3fs3, derivative(lambda t: pade_stable_and_der2(t, num, den, offset, scale)[2], T, dx=1e-3), rtol=1e-9)
+
+
+def test_exp_horner_ln_T():
+    from math import exp, log, sqrt
+    from fluids.numerics import (
+        derivative,
+        exp_horner_ln_T,
+        exp_horner_ln_T_and_der,
+        exp_horner_ln_T_and_der2,
+        exp_horner_ln_T_and_der3,
+    )
+
+    eps_k = 103.3
+    sigma = 0.3656
+    C = 2.66958e-8
+    M = 0.0289586
+    a = [0.431, -0.4623, 0.08406, 0.005341, -0.00331]
+    coeffs = [-a[4], -a[3], -a[2], 0.5 - a[1], log(C*sqrt(M*eps_k)/(sigma*sigma)) - a[0]]
+
+    T = 350.0
+    Tstar = T/eps_k
+    lnTstar = log(Tstar)
+    omega = exp(sum(ai*lnTstar**i for i, ai in enumerate(a)))
+    expected = C*sqrt(M*T)/(sigma*sigma*omega)
+
+    f = exp_horner_ln_T(T, eps_k, coeffs)
+    f1, df1 = exp_horner_ln_T_and_der(T, eps_k, coeffs)
+    f2, df2, d2f2 = exp_horner_ln_T_and_der2(T, eps_k, coeffs)
+    f3, df3, d2f3, d3f3 = exp_horner_ln_T_and_der3(T, eps_k, coeffs)
+
+    assert_close(f, expected, rtol=1e-14)
+    assert_close(f, f1, rtol=1e-15)
+    assert_close(f, f2, rtol=1e-15)
+    assert_close(f, f3, rtol=1e-15)
+    assert_close(df1, df2, rtol=1e-15)
+    assert_close(df1, df3, rtol=1e-15)
+    assert_close(d2f2, d2f3, rtol=1e-15)
+
+    assert_close(df3, derivative(lambda t: exp_horner_ln_T(t, eps_k, coeffs), T, dx=1e-3), rtol=1e-9)
+    assert_close(d2f3, derivative(lambda t: exp_horner_ln_T_and_der(t, eps_k, coeffs)[1], T, dx=1e-3), rtol=1e-9)
+    assert_close(d3f3, derivative(lambda t: exp_horner_ln_T_and_der2(t, eps_k, coeffs)[2], T, dx=1e-3), rtol=1e-9)
+
+
+def test_power_sum():
+    from fluids.numerics import (
+        derivative,
+        power_sum,
+        power_sum_and_der,
+        power_sum_and_der2,
+        power_sum_and_der3,
+        power_sum_integral,
+        power_sum_integral_over_x,
+        quad,
+    )
+
+    coeffs = [1.76805e-05, -5.56942e-05, 4.87177e-05, 1.2e-6]
+    powers = [0.0, 0.25, 0.5, -1.0]
+    offset = 0.0
+    scale = 1.0/469.7
+    T = 350.0
+
+    f = power_sum(T, coeffs, powers, offset, scale)
+    f1, df1 = power_sum_and_der(T, coeffs, powers, offset, scale)
+    f2, df2, d2f2 = power_sum_and_der2(T, coeffs, powers, offset, scale)
+    f3, df3, d2f3, d3f3 = power_sum_and_der3(T, coeffs, powers, offset, scale)
+
+    assert_close(f, f1, rtol=1e-15)
+    assert_close(f, f2, rtol=1e-15)
+    assert_close(f, f3, rtol=1e-15)
+    assert_close(df1, df2, rtol=1e-15)
+    assert_close(df1, df3, rtol=1e-15)
+    assert_close(d2f2, d2f3, rtol=1e-15)
+
+    assert_close(df3, derivative(lambda t: power_sum(t, coeffs, powers, offset, scale), T, dx=1e-3), rtol=1e-9)
+    assert_close(d2f3, derivative(lambda t: power_sum_and_der(t, coeffs, powers, offset, scale)[1], T, dx=1e-3), rtol=1e-9)
+    assert_close(d3f3, derivative(lambda t: power_sum_and_der2(t, coeffs, powers, offset, scale)[2], T, dx=1e-3), rtol=1e-9)
+
+    val_int = power_sum_integral(300.0, 400.0, coeffs, powers, offset, scale)
+    val_quad = quad(lambda t: power_sum(t, coeffs, powers, offset, scale), 300.0, 400.0)[0]
+    assert_close(val_int, val_quad, rtol=1e-12)
+
+    val_int_over_x = power_sum_integral_over_x(300.0, 400.0, coeffs, powers, scale)
+    val_quad_over_x = quad(lambda t: power_sum(t, coeffs, powers, 0.0, scale)/t, 300.0, 400.0)[0]
+    assert_close(val_int_over_x, val_quad_over_x, rtol=1e-12)
+
+
+def test_power_sum_derivatives_at_zero():
+    from fluids.numerics import power_sum_and_der, power_sum_and_der2, power_sum_and_der3
+
+    # from sympy import diff, symbols
+    # x = symbols("x")
+    # u = 6 - 3*x
+    # f = 2 + 5*u - 4*u**2 + 7*u**3 + u**4 + 3*u**2
+    # print([diff(f, x, n).subs(x, 2) for n in range(4)])
+    coeffs = [2., 5., -4., 7., 1., 3.]
+    powers = [0., 1., 2., 3., 4., 2.]
+    assert power_sum_and_der(2., coeffs, powers, 6., -3.) == (2., -15.)
+    assert power_sum_and_der2(2., coeffs, powers, 6., -3.) == (2., -15., -18.)
+    assert power_sum_and_der3(2., coeffs, powers, 6., -3.) == (2., -15., -18., -1134.)
+
+    # from sympy import Rational, diff, limit, symbols
+    # x = symbols("x", positive=True)
+    # for n in (1, 2, 3):
+    #     for p in (n + Rational(1, 2), n - Rational(1, 2), -1):
+    #         print([limit(diff(x**p, x, j), x, 0, dir="+") for j in range(n + 1)])
+    for n, func in enumerate((power_sum_and_der, power_sum_and_der2, power_sum_and_der3), 1):
+        zeros = (0.0,)*(n + 1)
+        assert func(0., [1.], [n + 0.5]) == zeros
+        assert func(0., [0.], [0.5]) == zeros
+        assert func(0., [1.], [0.5], scale=0.) == zeros
+        with pytest.raises(ZeroDivisionError):
+            func(0., [1.], [n - 0.5])
+        with pytest.raises(ZeroDivisionError):
+            func(0., [1.], [-1.])

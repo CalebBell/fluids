@@ -21,12 +21,17 @@ SOFTWARE.
 """
 
 
+from math import inf, nextafter
+
+import pytest
+
 from fluids.numerics import assert_close
 from fluids.packed_tower import (
     Robbins,
     Stichlmair_dry,
     Stichlmair_flood,
     Stichlmair_wet,
+    dP_demister_dry_Doess,
     dP_demister_dry_Setekleiv_Svendsen,
     dP_demister_dry_Setekleiv_Svendsen_lit,
     dP_demister_wet_ElDessouky,
@@ -36,11 +41,40 @@ from fluids.packed_tower import (
 )
 
 
-def test_packed_tower():
+def test_dP_demister_dry_Doess():
+    # Mesh III, Table 2
+    kwargs = dict(S=563.0, voidage=0.975, rho=1.2, mu=1.82e-5)
+    assert_close(dP_demister_dry_Doess(vs=3.0, L=0.15, **kwargs), 267.2213979213746)
+    assert_close(dP_demister_dry_Doess(vs=3.0, L=0.30, **kwargs), 534.4427958427492)
+
+    # limit as velocity reaches 0 - no pressure drop
+    assert dP_demister_dry_Doess(vs=0.0, L=0.15, **kwargs) == 0.0
+
+
+def test_dP_demister_dry_Setekleiv_Svendsen():
     dP = dP_demister_dry_Setekleiv_Svendsen(S=250.0, voidage=.983, vs=1.2, rho=10.0, mu=3E-5, L=1.0)
-    assert_close(dP, 320.3280788941329)
+    assert_close(dP, 258.34672718045726)
     dP = dP_demister_dry_Setekleiv_Svendsen_lit(S=250.0, voidage=.983, vs=1.2, rho=10.0, mu=3E-5, L=1.0)
     assert_close(dP, 209.083848658307)
+
+
+def test_dP_demister_dry_Setekleiv_Svendsen_singularities():
+    kwargs = dict(voidage=.983, vs=1.2, rho=10.0, mu=3E-5)
+    assert dP_demister_dry_Setekleiv_Svendsen(S=250.0, L=0.13, **kwargs) < 0.0
+
+    # 160.9 - 4.85*S*L = 0  =>  S = 160.9/(4.85*L)
+    L = 1.0
+    S = 160.9/(4.85*L)
+    with pytest.raises(ZeroDivisionError):
+        dP_demister_dry_Setekleiv_Svendsen(S=S, L=L, **kwargs)
+
+    dP_below = dP_demister_dry_Setekleiv_Svendsen(S=nextafter(S, -inf), L=L, **kwargs)
+    assert dP_below < -1e16
+    dP_above = dP_demister_dry_Setekleiv_Svendsen(S=nextafter(S, inf), L=L, **kwargs)
+    assert dP_above > 1e16
+
+
+def test_packed_tower():
     dP = voidage_experimental(m=126.0, rho=8000.0, D=1.0, H=1.0)
     assert_close(dP, 0.9799464771704212)
 

@@ -512,6 +512,12 @@ def test_nozzle_expansibility():
 
     assert_close(nozzle_expansibility(D=0.0739, Do=0.0222, P1=1E5, P2=9.9E4, k=1), 0.9924074233062772, rtol=1e-13)
 
+    beta = 0.5**0.5
+    eps_k1_beta = nozzle_expansibility(D=0.1, Do=0.05, P1=1e5, P2=8e4, k=1.0, beta=beta)
+    assert_close(eps_k1_beta, 0.7984691626824951, rtol=1e-13)
+    assert_close(eps_k1_beta, nozzle_expansibility(D=0.1, Do=0.1*beta, P1=1e5, P2=8e4, k=1.0), rtol=1e-14)
+    assert_close(eps_k1_beta, nozzle_expansibility(D=0.1, Do=0.05, P1=1e5, P2=8e4, k=1.00001, beta=beta), rtol=1e-5)
+
 def test_C_long_radius_nozzle():
     C = C_long_radius_nozzle(D=0.07391, Do=0.0422, rho=1.2, mu=1.8E-5, m=0.1)
     assert_close(C, 0.9805503704679863)

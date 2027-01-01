@@ -46,3 +46,11 @@ def test_mixing():
 
     K = K_motionless_mixer(K=150.0, L=.762*5, D=.762, fd=.01)
     assert_close(K, 7.5)
+
+
+def test_size_tee_single_jet():
+    # At B = 0.7 the logarithmic term vanishes and E = 1.33.
+    expected = (0.32/0.7**0.86*5.0**-1.33)**0.5
+    for B in (0.7 - 1e-10, 0.7 + 1e-10):
+        CoV = size_tee(Q1=1.0, Q2=0.5*B**0.5, D=1.0, D2=0.5, n=1, pipe_diameters=5.0)
+        assert_close(CoV, expected, rtol=1e-9)

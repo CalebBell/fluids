@@ -332,9 +332,10 @@ def orifice_expansibility(D: float, Do: float, P1: float, P2: float, k: float) -
 
     Notes
     -----
-    This formula was determined for the range of P2/P1 >= 0.80, and for fluids
-    of air, steam, and natural gas. However, there is no objection to using
-    it for other fluids.
+    The range of applicability is P2/P1 >= 0.80 according to [1]_
+    and P2/P1 >= 0.75 according to [2]_. This formula was determined
+    for air, steam, and natural gas. However, there is no objection
+    to using it for other fluids.
 
     It is said in [1]_ that for liquids this should not be used. The result
     can be forced by setting `k` to a really high number like 1E20.
@@ -453,7 +454,7 @@ def C_Reader_Harris_Gallagher(D: float, Do: float, rho: float, mu: float, m: flo
     discontinuity):
 
     .. math::
-        C += 0.11(0.75-\beta)\left(2.8-\frac{D}{0.0254}\right)
+        C += 0.011(0.75-\beta)\left(2.8-\frac{D}{0.0254}\right)
 
     If the orifice has corner taps:
 
@@ -1400,10 +1401,9 @@ def nozzle_expansibility(D: float, Do: float, P1: float, P2: float, k: float, be
 
 
     .. math::
-        \epsilon = \sqrt{\frac{- D^{4} P_{1} P_{2}^{2} \log{\left(\frac{P_{2}}
-        {P_{1}} \right)} + Do^{4} P_{1} P_{2}^{2} \log{\left(\frac{P_{2}}{P_{1}}
-        \right)}}{D^{4} P_{1}^{3} - D^{4} P_{1}^{2} P_{2} - Do^{4} P_{1}
-        P_{2}^{2} + Do^{4} P_{2}^{3}}}
+        \epsilon = \sqrt{\frac{P_{1} P_{2}^{2} \left(\beta^{4} - 1\right)
+        \log{\left(\frac{P_{2}}{P_{1}} \right)}}{P_{1}^{3} - P_{1}^{2} P_{2}
+        - P_{1} P_{2}^{2} \beta^{4} + P_{2}^{3} \beta^{4}}}
 
     Note also there is a small amount of floating-point error around the range
     of `k` ~1+1e-5 to ~1-1e-5, starting with 1e-7 and increasing to the point
@@ -1431,8 +1431,7 @@ def nozzle_expansibility(D: float, Do: float, P1: float, P2: float, k: float, be
     if k == 1.0:
         """Avoid a zero division error:
         from sympy import *
-        D, Do, P1, P2, k = symbols('D, Do, P1, P2, k')
-        beta = Do/D
+        beta, P1, P2, k = symbols('beta, P1, P2, k')
         tau = P2/P1
         term1 = k*tau**(2/k )/(k - 1)
         term2 = (1 - beta**4)/(1 - beta**4*tau**(2/k))
@@ -1440,8 +1439,7 @@ def nozzle_expansibility(D: float, Do: float, P1: float, P2: float, k: float, be
         val= sqrt(term1*term2*term3)
         print(simplify(limit((term1*term2*term3), k, 1)))
         """
-        limit_val = (P1*P2**2*(-D**4 + Do**4)*log(P2/P1)/(D**4*P1**3
-                    - D**4*P1**2*P2 - Do**4*P1*P2**2 + Do**4*P2**3))
+        limit_val = P1*P2**2*(beta**4 - 1)*log(P2/P1)/(P1**3 - P1**2*P2 - P1*P2**2*beta**4 + P2**3*beta**4)
         return sqrt(limit_val)
 
     term1 = k*tau**(2.0/k)/(k - 1.0)

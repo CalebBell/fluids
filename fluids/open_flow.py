@@ -59,7 +59,7 @@ from __future__ import annotations
 from math import radians, sqrt, tan
 
 from fluids.constants import g
-from fluids.numerics import interp
+from fluids.numerics import implementation_optimize_tck, splev
 
 __all__: list[str] = [
     "C_Chezy_to_n_Manning",
@@ -86,28 +86,40 @@ flow_types = ["aerated", "partially aerated", "unaerated"]
 weir_types = ["V-notch", "rectangular", "rectangular full-channel",
               "Cipoletti", "broad-crested", "Ogee"]
 
-angles_Shen = [20, 40, 60, 80, 100]
-Cs_Shen = [0.59, 0.58, 0.575, 0.575, 0.58]
-k_Shen = [0.0028, 0.0017, 0.0012, 0.001, 0.001]
-
-
 ### V-Notch Weirs (Triangular weir)
 
-def Q_weir_V_Shen(h1: float, angle: int=90) -> float:
+# See references/open_flow/V-Notch Weirs/Shen 1981/fit_shen.py
+Shen_1981_V_notch_weir_kh_tck = implementation_optimize_tck([
+    [10.3951, 10.3951, 10.3951, 10.3951, 25.012, 27.47005, 44.6768, 45.4669, 53.0607,
+     59.315650000000005, 90.02, 119.9122, 119.9122, 119.9122, 119.9122],
+    [0.005198181120000002, 0.003519889969485439, 0.0026571611569618458, 0.002026530172495579,
+     0.0017466867127778067, 0.0015149064920478776, 0.0013919292172841094, 0.001034947006369384,
+     0.0008579883739400304, 0.0008107600145008251, 0.0008941917600000001, 0.0, 0.0, 0.0, 0.0],
+    3])
+
+Shen_1981_V_notch_weir_Ce_tck = implementation_optimize_tck([
+    [11.3166, 11.3166, 11.3166, 11.3166, 45.0949, 60.1837, 120.3674, 120.3674, 120.3674, 120.3674],
+    [0.5977093, 0.589223814250833, 0.5830039432560002, 0.5716495677560184, 0.5802235399846476,
+     0.5886453000000001, 0.0, 0.0, 0.0, 0.0],
+    3])
+
+
+def Q_weir_V_Shen(h1: float, angle: float=90.0) -> float:
     r"""Calculates the flow rate across a V-notch (triangular) weir from
-    the height of the liquid above the tip of the notch, and with the angle
-    of the notch. Most of these type of weir are 90 degrees. Model from [1]_
-    as reproduced in [2]_.
+    the height of the liquid above the tip of the notch, and the angle
+    of the notch. Most weirs of this type are 90 degrees. This is called the
+    Kindsvater-Shen equation [1]_.
 
     Flow rate is given by:
 
     .. math::
-        Q = C \tan\left(\frac{\theta}{2}\right)\sqrt{g}(h_1 + k)^{2.5}
+        Q = \frac{8}{15}C_e\sqrt{2g}\tan\left(\frac{\theta}{2}\right)
+        (h_1 + k_h)^{5/2}
 
     Parameters
     ----------
     h1 : float
-        Height of the fluid above the notch [m]
+        Height of the upstream water surface above the tip of the notch [m]
     angle : float, optional
         Angle of the notch [degrees]
 
@@ -118,27 +130,23 @@ def Q_weir_V_Shen(h1: float, angle: int=90) -> float:
 
     Notes
     -----
-    angles = [20, 40, 60, 80, 100]
-    Cs = [0.59, 0.58, 0.575, 0.575, 0.58]
-    k = [0.0028, 0.0017, 0.0012, 0.001, 0.001]
+    [2]_ provides smoothed recommended values. However, its predicted
+    flow rates are off by a factor of roughly :math:`(8/15)\sqrt{2}`.
+    This implementation now uses the plots of [1]_ directly, with minor
+    smoothing.
 
-    The following limits apply to the use of this equation:
+    The values of `kh` and `Ce` are interpolated with cubic splines from
+    Figures 4 and 12 of [1]_, respectively.
 
-    h1 >= 0.05 m
-    h2 > 0.45 m
-    h1/h2 <= 0.4 m
-    b > 0.9 m
-
-    .. math::
-        \frac{h_1}{b}\tan\left(\frac{\theta}{2}\right) < 2
-
-    Flows are lower than obtained by the curves at
-    http://www.lmnoeng.com/Weirs/vweir.php.
+    [1]_ recommends steady, free, fully ventilated
+    flow of water at temperatures between 4 and 29 °C,
+    notch angles between 20 and 100 degrees, and a minimum head of
+    0.06096 m for the most accurate measurements.
 
     Examples
     --------
     >>> Q_weir_V_Shen(0.6, angle=45)
-    0.21071725775478
+    0.15961450515
 
     References
     ----------
@@ -149,9 +157,9 @@ def Q_weir_V_Shen(h1: float, angle: int=90) -> float:
     .. [2] Blevins, Robert D. Applied Fluid Dynamics Handbook. New York, N.Y.:
        Van Nostrand Reinhold Co., 1984.
     """
-    C = interp(angle, angles_Shen, Cs_Shen)
-    k = interp(angle, angles_Shen, k_Shen)
-    return C*tan(radians(angle)/2)*sqrt(g)*(h1 + k)**2.5
+    kh = float(splev(angle, Shen_1981_V_notch_weir_kh_tck, ext=3))
+    Ce = float(splev(angle, Shen_1981_V_notch_weir_Ce_tck, ext=3))
+    return (8.0/15.0)*Ce*sqrt(2.0*g)*tan(radians(angle)*0.5)*(h1 + kh)**2.5
 
 
 ### Rectangular Weirs

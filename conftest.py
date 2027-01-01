@@ -52,4 +52,5 @@ def pytest_ignore_collect( collection_path, config):
         if ".rst" in path:
             return True
 
-    return False
+    # Let pytest apply its own collection rules, including norecursedirs.
+    return None
