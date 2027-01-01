@@ -1622,6 +1622,11 @@ def test_circle_segment_h_from_A():
     assert circle_segment_h_from_A(0.0, 4.5) == 0.0
 
     assert_close(circle_segment_h_from_A(pi/4*4.5**2/2, 4.5), 2.25, rtol=1e-13)
+    assert circle_segment_h_from_A(pi, 2.0) == 2.0
+
+    for h in (0.1, 0.5, 1.5, 1.9):
+        A = A_partial_circle(D=2.0, h=h)
+        assert_close(circle_segment_h_from_A(A, 2.0), h, rtol=1e-12)
 
 
 def test_TANK_bug_tolerance():

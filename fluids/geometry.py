@@ -1828,15 +1828,10 @@ def A_partial_circle(D: float, h: float) -> float:
     return SA
 
 def circle_segment_area_inner(h: float, R: float, A_expect: float) -> tuple[float, float]:
-    # 2 sqrt, 1 acos, 4 division
-    x0 = R*R
-    x1 = -h
-    x2 = R + x1
-    x3 = sqrt(h*(2.0*R + x1))
-    x4 = x2*x2
-    A_err = x0*acos(x2/R) - x2*x3 - A_expect
-    der = R/sqrt(1.0 - x4/x0) + x3 - x4/x3
-    return A_err, der
+    x = R - h
+    half_chord = sqrt(h*(2.0*R - h))
+    A_err = R*R*acos(x/R) - x*half_chord - A_expect
+    return A_err, 2.0*half_chord
 
 
 def circle_segment_h_from_A(A: float, D: float) -> float:
@@ -1873,11 +1868,20 @@ def circle_segment_h_from_A(A: float, D: float) -> float:
     .. [1] Weisstein, Eric W. "Circular Segment." Text. Wolfram Research, Inc.
        Accessed May 10, 2020. https://mathworld.wolfram.com/CircularSegment.html.
     """
-    if A == 0.0:
+    if A <= 0.0:
         return 0.0
     R = 0.5*D
-    return newton(circle_segment_area_inner, x0=0.25*R, fprime=True, high=R, low=0.0,
-                  args=(R, A), xtol=1e-12, bisection=True)
+    A_full = R*R*pi
+    if A >= A_full:
+        return D
+
+    # use symmetry to handle the more than half full case
+    upper = A > 0.5*A_full
+    if upper:
+        A = A_full - A
+    h = newton(circle_segment_area_inner, x0=0.25*R, fprime=True, high=R, low=0.0,
+               args=(R, A), xtol=1e-12, bisection=True)
+    return D - h if upper else h
 
 
 def SA_partial_horiz_conical_head(D: float, a: float, h: float) -> float:
