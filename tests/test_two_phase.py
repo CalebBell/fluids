@@ -24,6 +24,12 @@ from math import log10
 
 import pytest
 
+try:
+    import mpmath  # noqa: F401, I001
+    has_mpmath = True
+except ImportError:  # pragma: no cover
+    has_mpmath = False
+
 from fluids.numerics import assert_close, assert_close1d
 from fluids.two_phase import (
     Bankoff,
@@ -104,6 +110,57 @@ def test_Beggs_Brill():
     kwargs = {"rhol": 2250.004745138356, "rhog": 58.12314177331951, "L": 111.74530635808999, "sigma": 0.5871528902653206, "P": 9587894383.375906, "m": 0.005043652829299738, "roughness": 0.07803567727862296, "x": 0.529765332332195, "mug": 1.134544741297285e-06, "mul": 0.12943468582774414, "D": 1.9772420342193617, "angle": -77.18096944813536}
     dP = Beggs_Brill(**kwargs)
     # Check this calculation works - S gets too large, overflows in this region
+    assert dP < 0.0
+    assert dP >= -kwargs["rhol"]*9.80665*kwargs["L"]
+
+    # Low Fr vertical flow must not yield liquid holdup > 1
+    rho, mu, D, L = 887.0, 1.5e-3, 0.1016, 70.16
+    m = 30.0/86400.0*rho
+    dP_200 = Beggs_Brill(m=m, x=0.0, rhol=rho, rhog=200.0, mul=mu, mug=1.5e-5,
+                         sigma=0.02, P=150e5, D=D, angle=90.0, roughness=4.6e-5,
+                         L=L, acceleration=False)
+    dP_1 = Beggs_Brill(m=m, x=0.0, rhol=rho, rhog=1.0, mul=mu, mug=1.5e-5,
+                       sigma=0.02, P=150e5, D=D, angle=90.0, roughness=4.6e-5,
+                       L=L, acceleration=False)
+    dP_horiz = Beggs_Brill(m=m, x=0.0, rhol=rho, rhog=200.0, mul=mu, mug=1.5e-5,
+                           sigma=0.02, P=150e5, D=D, angle=0.0, roughness=4.6e-5,
+                           L=L, acceleration=False)
+    assert_close(dP_200, dP_1, rtol=1e-14)
+    assert_close(dP_200, rho*9.80665*L + dP_horiz, rtol=1e-12)
+
+    # Pure gas endpoint (x=1.0)
+    dP_gas = Beggs_Brill(m=m, x=1.0, rhol=rho, rhog=200.0, mul=mu, mug=1.5e-5,
+                         sigma=0.02, P=150e5, D=D, angle=90.0, roughness=4.6e-5,
+                         L=L, acceleration=False)
+    dP_gas_horiz = Beggs_Brill(m=m, x=1.0, rhol=rho, rhog=200.0, mul=mu, mug=1.5e-5,
+                               sigma=0.02, P=150e5, D=D, angle=0.0, roughness=4.6e-5,
+                               L=L, acceleration=False)
+    assert_close(dP_gas, 200.0*9.80665*L + dP_gas_horiz, rtol=1e-12)
+
+
+@pytest.mark.mpmath
+@pytest.mark.skipif(not has_mpmath, reason="mpmath is not installed")
+def test_Beggs_Brill_gas_limit_mpmath():
+    # the lambda_L == 0.0 branch is the analytical limit and avoids overflows in the L calculations in floating point precision.
+    if not has_mpmath:
+        return
+    import mpmath as mp
+
+    import fluids.two_phase as tp
+
+    orig = (tp.log, tp.exp, tp.sqrt, tp.sin)
+    tp.log, tp.exp, tp.sqrt, tp.sin = mp.log, mp.exp, mp.sqrt, mp.sin
+    try:
+        with mp.workdps(1030):
+            kw = dict(m=mp.mpf("0.3"), rhol=mp.mpf("887"), rhog=mp.mpf("200"),
+                      mul=mp.mpf("1.5e-3"), mug=mp.mpf("1.5e-5"), sigma=mp.mpf("0.02"),
+                      P=mp.mpf("150e5"), D=mp.mpf("0.1016"), angle=mp.mpf("0.0"),
+                      roughness=mp.mpf("4.6e-5"), L=mp.mpf("70.16"), acceleration=False)
+            dP_1 = tp.Beggs_Brill(x=mp.mpf("1"), **kw)
+            dP_near = tp.Beggs_Brill(x=mp.mpf("1") - mp.mpf("1e-1000"), **kw)
+            assert_close(float(dP_near), float(dP_1), rtol=1e-6)
+    finally:
+        tp.log, tp.exp, tp.sqrt, tp.sin = orig
 
 @pytest.mark.fuzz
 @pytest.mark.slow

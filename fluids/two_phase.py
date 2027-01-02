@@ -124,6 +124,8 @@ def _Beggs_Brill_holdup(regime: int, lambda_L: float, Fr: float, angle: float, L
     HL0 = a*lambda_L**b*Fr**-c
     if HL0 < lambda_L:
         HL0 = lambda_L
+    elif HL0 > 1.0:
+        HL0 = 1.0
 
     if angle > 0.0: # uphill
         # h used instead of g to avoid conflict with gravitational constant
@@ -147,6 +149,10 @@ def _Beggs_Brill_holdup(regime: int, lambda_L: float, Fr: float, angle: float, L
     if (angle > 0 and regime == 3) or angle == 0:
         Psi = 1.0
     Hl = HL0*Psi
+    if Hl > 1.0:
+        Hl = 1.0
+    elif Hl < 0.0:
+        Hl = 0.0
     return Hl
 
 def Beggs_Brill(m: float, x: float, rhol: float, rhog: float, mul: float, mug: float, sigma: float, P: float, D: float, angle: float, roughness: float=0.0,
@@ -227,6 +233,21 @@ def Beggs_Brill(m: float, x: float, rhol: float, rhog: float, mul: float, mug: f
     Fr = Vm*Vm/(g*D)
     lambda_L = Vsl/Vm # no slip liquid holdup
 
+    if lambda_L == 0.0:
+        # Confirmed with mpmath to be the limit of the formulation
+        if angle is None:
+            angle = 0.0
+        angle = deg2rad*angle
+        Rem = rhog*D/mug*Vm
+        fn = friction_factor(Re=Rem, eD=roughness/D)
+        dP_ele = g*sin(angle)*rhog*L
+        dP_fric = fn*L/D*0.5*rhog*Vm*Vm
+        if P is None:
+            P = 101325.0
+        if not acceleration:
+            return dP_ele + dP_fric
+        return (dP_ele + dP_fric)/(1.0 - Vsg*Vm*rhog/P)
+
     L1 = 316.0*lambda_L**0.302
     L2 = 0.0009252*lambda_L**-2.4684
     L3 = 0.1*lambda_L**-1.4516
@@ -259,10 +280,12 @@ def Beggs_Brill(m: float, x: float, rhol: float, rhog: float, mul: float, mug: f
     rhom = rhol*lambda_L +  rhog*(1.0 - lambda_L)
     Rem = rhom*D/mum*Vm
     fn = friction_factor(Re=Rem, eD=roughness/D)
-    x = lambda_L/(Hl*Hl)
+    x = lambda_L/(Hl*Hl) if Hl > 0.0 else 0.0
 
 
-    if 1.0 < x < 1.2:
+    if Hl <= 0.0:
+        S = 0.0
+    elif 1.0 < x < 1.2:
         S = log(2.2*x - 1.2)
     else:
         logx = log(x)
