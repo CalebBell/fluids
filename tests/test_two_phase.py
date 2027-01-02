@@ -20,7 +20,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 """
 
-from math import log10
+from math import log10, radians
 
 import pytest
 
@@ -53,6 +53,7 @@ from fluids.two_phase import (
     Yu_France,
     Zhang_Hibiki_Mishima,
     Zhang_Webb,
+    _Beggs_Brill_holdup,
     two_phase_dP,
     two_phase_dP_acceleration,
     two_phase_dP_dz_acceleration,
@@ -136,6 +137,15 @@ def test_Beggs_Brill():
                                sigma=0.02, P=150e5, D=D, angle=0.0, roughness=4.6e-5,
                                L=L, acceleration=False)
     assert_close(dP_gas, 200.0*9.80665*L + dP_gas_horiz, rtol=1e-12)
+
+    # Grid check of holdup limits 0 to 1
+    for regime in (0, 2, 3):
+        for lambda_L in (1e-4, 0.01, 0.1, 0.5, 0.9, 1.0):
+            for Fr in (1e-6, 1e-4, 1e-2, 1.0, 100.0):
+                for angle in (-90.0, -45.0, -10.0, 0.0, 10.0, 45.0, 90.0):
+                    for LV in (0.01, 1.0):
+                        Hl = _Beggs_Brill_holdup(regime, lambda_L, Fr, radians(angle), LV)
+                        assert 0.0 <= Hl <= 1.0
 
 
 @pytest.mark.mpmath
