@@ -190,6 +190,25 @@ def test_ParticleSizeDistribution_basic():
         assert_close(vssa, 0.0026656187302839165)
 
 
+def test_ParticleSizeDistribution_cdf_round_robin():
+    ds = [1e-6, 2e-6]
+    p_frac = ParticleSizeDistribution(ds=ds, fractions=[0.5, 0.5])
+    p_cdf = ParticleSizeDistribution(ds=ds, fractions=[0.5, 1.0], cdf=True)
+    assert_close1d(p_cdf.fractions, p_frac.fractions)
+    assert_close1d(p_cdf.fraction_cdf, p_frac.fraction_cdf)
+    assert_close(p_cdf.mean_size(4, 3), 1.5e-6)
+
+    for order, cdf_vals in [(0, p_frac.number_cdf), (1, p_frac.length_cdf),
+                            (2, p_frac.area_cdf), (3, p_frac.fraction_cdf)]:
+        p = ParticleSizeDistribution(ds=ds, fractions=cdf_vals, cdf=True, order=order)
+        assert_close1d(p.fractions, p_frac.fractions)
+        assert_close(p.mean_size(4, 3), 1.5e-6)
+
+    p_zero = ParticleSizeDistribution(ds=[0.5e-6, 1e-6, 2e-6], fractions=[0.0, 0.5, 1.0], cdf=True)
+    assert_close1d(p_zero.fractions, [0.0, 0.5, 0.5])
+    assert_close(p_zero.mean_size(4, 3), 1.5e-6)
+
+
 def test_pdf_lognormal():
     import scipy.stats
     pdf = pdf_lognormal(d=1E-4, d_characteristic=1E-5, s=1.1)

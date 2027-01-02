@@ -1852,11 +1852,7 @@ class ParticleSizeDistribution(ParticleSizeDistributionContinuous):
 
         if cdf:
             # Convert a cdf to fraction set
-            if len(fractions)+1 == len(ds):
-                fractions = [fractions[0]] + diff(fractions)
-            else:
-                fractions_diff = diff(fractions)
-                fractions = [0.0] + fractions_diff
+            fractions = [fractions[0]] + diff(fractions)
         elif sum(fractions) != 1.0:
             # Normalize flow inputs
             tot_inv = 1.0/sum(fractions)
