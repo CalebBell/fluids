@@ -3074,8 +3074,8 @@ def diffuser_curved(Di1: float, Di2: float, l: float) -> float:
 
 
 def diffuser_pipe_reducer(Di1: float, Di2: float, l: float, fd1: float, fd2: float | None=None) -> float:
-    r"""Returns loss coefficient for any pipe reducer pipe expansion
-    as shown in [1]_, [2]_. This is an approximate formula.
+    r"""Returns the friction loss coefficient for any pipe reducer pipe
+    expansion as shown in [1]_, [2]_. This is an approximate formula.
 
     .. math::
         K_f = f_1\frac{0.20l}{d_1} + \frac{f_1(1-\beta^4)}{8\sin(\alpha/2)}
@@ -3100,15 +3100,13 @@ def diffuser_pipe_reducer(Di1: float, Di2: float, l: float, fd1: float, fd2: flo
     Returns
     -------
     K : float
-        Loss coefficient [-]
+        Friction loss coefficient [-]
 
     Notes
     -----
     Industry lack of standardization prevents better formulas from being
     developed. Add 15% if the reducer is eccentric.
     Friction factor at outlet will be assumed the same as at inlet if not specified.
-
-    Doubt about the validity of this equation is raised.
 
     The first edition is missing a power of 4 on beta ratio of the second term.
 
