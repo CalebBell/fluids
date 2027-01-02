@@ -912,6 +912,8 @@ def pdf_Gates_Gaudin_Schuhman_basis_integral(d: float, d_characteristic: float, 
     >>> pdf_Gates_Gaudin_Schuhman_basis_integral(d=2E-4, d_characteristic=1E-3, m=2.3, n=-3)
     -10136984887.543015
     """
+    if d > d_characteristic:
+        d = d_characteristic
     return m/(m+n)*d**n*(d/d_characteristic)**m
 
 

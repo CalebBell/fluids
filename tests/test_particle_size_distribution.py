@@ -35,6 +35,7 @@ from fluids.particle_size_distribution import (
     ISO_3310_1_sieves,
     ParticleSizeDistribution,
     PSDCustom,
+    PSDGatesGaudinSchuhman,
     PSDInterpolated,
     PSDLognormal,
     Sieve,
@@ -281,6 +282,13 @@ def test_pdf_Gates_Gaudin_Schuhman_basis_integral():
 
     ans = pdf_Gates_Gaudin_Schuhman_basis_integral(d=1e-3, d_characteristic=1e-3, m=2.3, n=5)
     assert_close(ans, 3.1506849315068495e-16)
+
+    ans = pdf_Gates_Gaudin_Schuhman_basis_integral(d=2e-3, d_characteristic=1e-3, m=2.3, n=5)
+    assert_close(ans, 3.1506849315068495e-16)
+
+    psd = PSDGatesGaudinSchuhman(d_characteristic=1e-4, m=1.0, order=0)
+    assert_close(psd.cdf(1.25e-4), 1.0)
+    assert_close(psd.cdf(1.25e-4, n=3), 1.0)
 
 
 @pytest.mark.scipy
