@@ -3075,14 +3075,14 @@ def diffuser_curved(Di1: float, Di2: float, l: float) -> float:
 
 def diffuser_pipe_reducer(Di1: float, Di2: float, l: float, fd1: float, fd2: float | None=None) -> float:
     r"""Returns loss coefficient for any pipe reducer pipe expansion
-    as shown in [1]. This is an approximate formula.
+    as shown in [1]_, [2]_. This is an approximate formula.
 
     .. math::
-        K_f = f_1\frac{0.20l}{d_1} + \frac{f_1(1-\beta)}{8\sin(\alpha/2)}
+        K_f = f_1\frac{0.20l}{d_1} + \frac{f_1(1-\beta^4)}{8\sin(\alpha/2)}
         + f_2\frac{0.20l}{d_2}\beta^4
 
     .. math::
-        \alpha = 2\tan^{-1}\left(\frac{d_1-d_2}{1.20l}\right)
+        \alpha = 2\tan^{-1}\left(\frac{d_2-d_1}{1.20l}\right)
 
     Parameters
     ----------
@@ -3110,21 +3110,27 @@ def diffuser_pipe_reducer(Di1: float, Di2: float, l: float, fd1: float, fd2: flo
 
     Doubt about the validity of this equation is raised.
 
+    The first edition is missing a power of 4 on beta ratio of the second term.
+
     Examples
     --------
     >>> diffuser_pipe_reducer(Di1=.5, Di2=.75, l=1.5, fd1=0.07)
-    0.06873244301714816
+    0.09857170209660952
 
     References
     ----------
     .. [1] Rennels, Donald C., and Hobart M. Hudson. Pipe Flow: A Practical
        and Comprehensive Guide. 1st edition. Hoboken, N.J: Wiley, 2012.
+    .. [2] Rennels, Donald C. Pipe Flow: A Practical and Comprehensive
+       Guide. Wiley, 2022.
     """
     if fd2 is None:
         fd2 = fd1
     beta = Di1/Di2
+    beta4 = beta*beta
+    beta4 *= beta4
     angle = -2*atan((Di1-Di2)/1.20/l)
-    K = fd1*0.20*l/Di1 + fd1*(1-beta)/8./sin(angle/2) + fd2*0.20*l/Di2*beta**4
+    K = fd1*0.20*l/Di1 + fd1*(1-beta4)/8./sin(angle/2) + fd2*0.20*l/Di2*beta4
     return K
 
 ### TODO: Tees

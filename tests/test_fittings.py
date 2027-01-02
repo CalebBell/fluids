@@ -123,10 +123,12 @@ def test_fittings():
     assert_close(K, 0.2299781250000002)
 
     K = diffuser_pipe_reducer(Di1=.5, Di2=.75, l=1.5, fd1=0.07)
-    assert_close(K, 0.06873244301714816)
+    assert_close(K, 0.09857170209660952)
 
     K = diffuser_pipe_reducer(Di1=.5, Di2=.75, l=1.5, fd1=0.07, fd2=.08)
-    assert_close(K, 0.06952256647393829)
+    assert_close(K, 0.09936182555339965)
+
+    assert_close(diffuser_pipe_reducer(Di1=0.1, Di2=0.1+1e-9, l=1.0, fd1=0.02), 0.2, rtol=1e-7)
 
     # Misc
     K1 = Darby3K(NPS=2., Re=10000., name="Valve, Angle valve, 45°, full line size, β = 1")
